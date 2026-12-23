@@ -18,10 +18,9 @@ export const marco = (ruta, html) => `
 <nav id="nav" aria-label="Principal">${NAV.map(([h, t]) => `<a href="#/${h}" ${ruta === h || ruta === { propiedades: "propiedad", producciones: "produccion" }[h] ? 'aria-current="page"' : ""}>${t}</a>`).join("")}<a class="solo-movil" href="#/acceso">Acceso clientes</a></nav>
 <div class="cab-acc"><a class="cab-link" href="#/acceso">Acceso clientes</a><a class="btn am" href="#/contratar">Contratar</a><button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header>
 <main id="contenido" tabindex="-1">${html}</main>
-<footer class="pie"><div class="pie-c">${foto("quinta-noche", "")}<div class="ancho"><h2>Tu propiedad también merece <span>otra perspectiva</span></h2><a class="btn am" href="#/contratar">Contratar una producción</a></div></div>
-<div class="pie-b"><div class="ancho pie-g"><div class="pie-m"><a class="pie-l" href="#/" aria-label="Muller Home, inicio"><img src="marca/imagotipo-vertical.svg" alt="" width="190" height="124"></a><p>Portal inmobiliario, productora audiovisual y agencia de marketing en Paraguay.</p></div>
+<footer class="pie"><div class="ancho pie-g"><div class="pie-m"><a class="pie-l" href="#/" aria-label="Muller Home, inicio"><img src="marca/imagotipo-vertical.svg" alt="" width="260" height="170"></a><p>Portal inmobiliario, productora audiovisual y agencia de marketing en Paraguay.</p></div>
 ${PIE.map(([t, l]) => `<nav aria-label="${t}"><h3>${t}</h3>${l.map(([h, x]) => `<a href="#/${h}">${x}</a>`).join("")}</nav>`).join("")}</div>
-<div class="ancho pie-f"><span>© 2027 Muller Home</span><span>Desarrollado por Neura</span></div></div></footer>`;
+<div class="pie-f"><div class="ancho"><span>© 2027 Muller Home</span><span>Desarrollado por Neura</span></div></div></footer>`;
 
 const FORM = { h: `<i class="fm h">16:9</i>`, v: `<i class="fm v">9:16</i>`, ia: `<i class="fm ia">AI</i>`, crudo: `<svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 10h20v26H5zM14 10l3-6 19 9-10 21M10 17h10M10 23h10M10 29h10"/></svg>`, foto: `<svg viewBox="0 0 44 34" width="44" height="34"><path fill="currentColor" d="M4 7h9l4-6h11l4 6h8a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z"/><circle cx="22" cy="19" r="9.5" fill="none" stroke="var(--blanco)" stroke-width="2.6"/></svg>` };
 const NFORM = { h: "video horizontal", v: "video vertical", ia: "animación con AI", crudo: "material en crudo", foto: "fotografía" };
