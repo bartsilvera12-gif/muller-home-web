@@ -1,0 +1,18 @@
+// Servidor local sin dependencias: node web/servidor.mjs [puerto]
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { extname, join, normalize, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+const raiz = fileURLToPath(new URL(".", import.meta.url)), puerto = Number(process.argv[2]) || 4327;
+const tipos = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" };
+createServer(async (q, s) => {
+  try {
+    const ruta = decodeURIComponent(new URL(q.url, "http://x").pathname), f = normalize(join(raiz, ruta === "/" ? "index.html" : ruta));
+    if (!f.startsWith(raiz.endsWith(sep) ? raiz : raiz + sep)) throw 0;
+    const e = await stat(f), etag = `"${e.size}-${Math.round(e.mtimeMs)}"`;
+    // Fotos, fuentes y mapa se guardan un día en el navegador; el código se revalida siempre
+    const h = { etag, "cache-control": /[\\/](fotos|fuentes|lib)[\\/]/.test(f.slice(raiz.length - 1)) ? "public, max-age=86400" : "no-cache" };
+    if (q.headers["if-none-match"] === etag) return s.writeHead(304, h).end();
+    const d = await readFile(f); s.writeHead(200, { ...h, "content-type": tipos[extname(f)] || "application/octet-stream" }).end(d);
+  } catch { s.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("No encontrado"); }
+}).listen(puerto, "127.0.0.1", () => console.log(`Muller Home en http://localhost:${puerto}`));

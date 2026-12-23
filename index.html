@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3C3D7B">
+<title>Muller Home</title>
+<link rel="icon" href="marca/isotipo.svg">
+<link rel="stylesheet" href="estilo.css">
+<link rel="modulepreload" href="js/nucleo.js">
+<link rel="modulepreload" href="js/datos.js">
+<link rel="modulepreload" href="js/escenas.js">
+<link rel="modulepreload" href="js/previas.js">
+<link rel="modulepreload" href="js/entrada.js">
+<link rel="modulepreload" href="js/mapa.js">
+<link rel="modulepreload" href="js/publico.js">
+<link rel="modulepreload" href="js/portal.js">
+<link rel="modulepreload" href="js/admin.js">
+<script>
+// La foto de portada empieza a bajar antes que el resto
+if (/^(#\/?)?$/.test(location.hash)) document.head.insertAdjacentHTML("beforeend", '<link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset="' + [800, 1200, 1600, 2400].map(w => "fotos/web/casa-patio-" + w + ".avif " + w + "w").join(", ") + '" imagesizes="(max-width: 640px) 160vw, 100vw">');
+</script>
+</head>
+<body>
+<a class="saltar" href="#contenido" data-a="saltar">Ir al contenido</a>
+<div id="app"></div>
+<dialog id="modal"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
