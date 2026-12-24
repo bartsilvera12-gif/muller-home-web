@@ -10,15 +10,6 @@ export const gs = n => "Gs. " + Math.round(n).toLocaleString("es-PY");
 export const precio = p => gs(p.precio) + (p.op === "alquiler" ? " / mes" : p.op === "temporal" ? " / noche" : "");
 export const fecha = f => { if (!f) return "A definir"; const [a, m, d] = f.split("-"); return `${d}/${m}/${a}`; };
 export const peso = b => b >= GB ? (b / GB).toLocaleString("es-PY", { maximumFractionDigits: 1 }) + " GB" : b >= MB ? (b / MB).toLocaleString("es-PY", { maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
-export const usado = () => S.trabajos.reduce((a, t) => a + t.bytes, 0);
-export const nivel = pct => pct >= 100 ? 100 : pct >= 90 ? 90 : pct >= 80 ? 80 : 0;
-export const AVISOS = {
-  80: ["Almacenamiento al 80 %", "Conviene revisar qué entregas se pueden archivar."],
-  90: ["Almacenamiento al 90 %", "Queda poco espacio. Liberá material antes de la próxima carga."],
-  100: ["Almacenamiento completo", "Las cargas nuevas están bloqueadas. No se borró ningún archivo."],
-};
-export const medidor = (b, total = S.total) => { const pct = b / total * 100; return `<div class="medidor n${nivel(pct)}" role="img" aria-label="${Math.round(pct)} % usado"><i style="width:${Math.min(100, pct)}%"></i><b style="left:80%"></b><b style="left:90%"></b></div>`; };
-export const aviso = n => n ? `<div class="aviso n${n}" role="status">${ojo()}<div><strong>${AVISOS[n][0]}</strong><p>${AVISOS[n][1]}</p></div></div>` : "";
 // Componentes de marca del manual (pág. 4)
 export const ojo = (cls = "") => `<span class="ojo ${cls}" aria-hidden="true"></span>`;
 const I = { flecha: "M4 12h15M13 6l6 6-6 6", atras: "M20 12H5M11 6l-6 6 6 6", bajar: "M12 4v11M7 11l5 5 5-5M5 20h14", x: "M6 6l12 12M18 6L6 18", menu: "M3 7h18M3 12h18M3 17h18", play: "M8 5l11 7-11 7z", pausa: "M8 5v14M16 5v14", filtro: "M4 7h16M7 12h10M10 17h4", mas: "M12 5v14M5 12h14", subir: "M12 20V9M7 13l5-5 5 5M5 4h14", guardar: "M6 4h12v16l-6-5-6 5z" };

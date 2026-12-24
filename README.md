@@ -1,15 +1,15 @@
-# Muller Home · plataforma web (demostración navegable)
+# Muller Home · página web de la agencia de fotografía
 
     node servidor.mjs            →  http://localhost:4327
 
 Sin dependencias ni compilación. El panel de administración es el ERP (`mullerhome.neura.com.py`):
 
 - **Propiedades, fotos y destacadas:** Inmobiliaria › Propiedades, en la ficha de cada una. Las fotos se comprimen solas al subirlas.
-- **Portada, WhatsApp, servicios y precios, producciones y agentes:** Inmobiliaria › Sitio web.
+- **Planes, portada, WhatsApp, producciones y agentes:** Fotografía › Planes y página web.
 - **Visitas y contrataciones** que se piden en el sitio: entran al CRM.
 
-La conexión está en `js/erp.js`. Los datos de `js/datos.js` son de ejemplo y se muestran hasta que en Sitio web se prende "Mostrar los datos del ERP en la página". En localhost no se conecta, salvo con `?erp=http://localhost:3000`.
-El portal de clientes todavía es una demostración: no usa cuentas reales ni datos del ERP.
+La conexión está en `js/erp.js`. Los datos de `js/datos.js` son de ejemplo y se muestran hasta que en Planes y página web se prende "Mostrar los datos del ERP en la página". En localhost no se conecta, salvo con `?erp=http://localhost:3000`.
+El portal de clientes usa accesos reales: se crean en Fotografía › Clientes y entregas, con el plan de cada cliente, y ahí se suben los archivos que descarga. En localhost hace falta `?erp=`.
 
 | Sitio | `#/`, `#/propiedades`, `#/producciones`, `#/servicios`, `#/planes`, `#/agentes`, `#/contratar` |
 |---|---|

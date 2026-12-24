@@ -42,7 +42,6 @@ export const PLANES = [
   { id: "simple", nombre: "Fotografía Simple", precio: 320000, incluye: [FI, DR, "Edición"], formatos: ["foto"] },
   { id: "ia", nombre: "Adicional + AI", precio: 300000, adicional: true, incluye: ["Animaciones especiales de construcción o loteamiento, para propiedades de alto valor comercial y proyección"], formatos: ["ia", "foto"] },
 ];
-export const ESTADOS = ["Solicitud recibida", "Pendiente de coordinación", "Agendado", "Producción realizada", "En edición", "Disponible para revisión", "Entregado"];
 export const PRODUCCIONES = [
   { id: "p1", nombre: "Casa con patio", tipo: "Residencial", servicio: "Fotografía + video", lugar: "Villa Morra, Asunción", fotos: ["casa-patio", "casa-patio-2", "estar", "cocina", "dormitorio", "bano", "casa-noche"], linea: "La casa se entiende desde el patio: ahí empieza y termina el recorrido." },
   { id: "p2", nombre: "Terraza al poniente", tipo: "Residencial", servicio: "Fotografía", lugar: "Carmelitas, Asunción", fotos: ["terraza-noche", "terraza", "estar-noche", "dormitorio-2"], linea: "Una sola hora de luz para contar por qué alguien viviría acá." },
@@ -57,13 +56,6 @@ export const INICIAL = {
   planes: PLANES,
   solicitudes: [
     { id: "S-0003", cliente: "Cliente Demo", servicio: "Fotografía Simple", propiedad: "Departamento en Recoleta", direccion: "Recoleta, Asunción", fecha: "2027-01-14", franja: "Mañana", estado: 1 },
-  ],
-  trabajos: [
-    { id: "T-12", cliente: "Cliente Demo", nombre: "Casa con patio", servicio: "Cápsula Pro", direccion: "Villa Morra, Asunción", fecha: "2026-12-10", estado: 6, resp: "Usuario 04", fotos: ["casa-patio", "casa-patio-2", "estar", "cocina", "dormitorio", "bano", "casa-noche"], bytes: 4.6 * GB },
-    { id: "T-13", cliente: "Cliente Demo", nombre: "Quinta y arboleda", servicio: "Cápsula Pro", direccion: "San Bernardino", fecha: "2026-11-24", estado: 6, resp: "Usuario 05", fotos: ["quinta", "quinta-noche", "estar-2", "cocina-4"], bytes: 3.9 * GB },
-    { id: "T-14", cliente: "Cliente Demo", nombre: "Terraza al poniente", servicio: "Fotografía Simple", direccion: "Carmelitas, Asunción", fecha: "2026-12-18", estado: 4, resp: "Usuario 07", fotos: ["terraza-noche"], bytes: 1.2 * GB },
-    { id: "T-15", cliente: "Agencia Demo Norte", nombre: "Vidriera doble", servicio: "Cápsula Rookie", direccion: "Fernando de la Mora", fecha: "2026-12-21", estado: 3, resp: "Usuario 06", fotos: ["local-noche", "local"], bytes: 2.4 * GB },
-    { id: "T-16", cliente: "Agencia Demo Sur", nombre: "Planta abierta", servicio: "Fotografía Simple", direccion: "Las Mercedes, Asunción", fecha: "2026-12-28", estado: 2, resp: "Usuario 04", fotos: ["oficina"], bytes: .6 * GB },
   ],
   consultas: [], // pedidos de visita, para enviar al ERP cuando se conecte
 };

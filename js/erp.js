@@ -1,12 +1,12 @@
 /* Conexión con el ERP de Muller Home, que es el panel de administración del sitio.
    GET  /api/publico/web → contenido y propiedades publicadas. POST → visita o contratación, que entra al CRM.
-   Mientras en el ERP (Inmobiliaria › Sitio web) no se prenda "Mostrar los datos del ERP", quedan los de ejemplo.
+   Mientras en el ERP (Fotografía › Planes y página web) no se prenda "Mostrar los datos del ERP", quedan los de ejemplo.
    En localhost no se conecta, salvo que se pida: http://localhost:4327/?erp=http://localhost:3000 */
 import { PROPIEDADES, UBICACION, AGENTES, PRODUCCIONES } from "./datos.js";
 import { S } from "./nucleo.js";
 import { registrarFoto } from "./escenas.js";
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-const BASE = local ? new URLSearchParams(location.search).get("erp") || "" : "https://mullerhome.neura.com.py";
+export const BASE = local ? new URLSearchParams(location.search).get("erp") || "" : "https://mullerhome.neura.com.py";
 const API = BASE && BASE + "/api/publico/web", CLAVE = "muller-home-erp";
 /** conectado: se muestran los datos del ERP. envia: los formularios llegan al ERP. */
 export const ERP = { conectado: false, envia: !!API, whatsapp: "", fallo: false };

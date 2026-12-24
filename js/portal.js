@@ -1,36 +1,95 @@
-import { S, guardar, esc, $, gs, fecha, peso, usado, medidor, aviso, nivel, ojo, ico, toast, bajar, zip } from "./nucleo.js";
-import { ESTADOS } from "./datos.js";
-import { foto, svgEscena, NOMBRES, FOTOS, urlEscena } from "./escenas.js";
-import { obturador, franja, noHay } from "./publico.js";
-const YO = "Cliente Demo", mios = () => S.trabajos.filter(t => t.cliente === YO);
-const NAV = [["", "Mis producciones"], ["solicitudes", "Solicitudes"], ["plan", "Mi plan"], ["cuenta", "Cuenta"]];
-export const marcoPortal = (sub, html) => `<header class="cab"><a class="placa" href="#/portal" aria-label="Portal de clientes"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a><nav id="nav" aria-label="Portal de clientes">${NAV.map(([h, t]) => `<a href="#/portal/${h}" ${sub === h || (sub === "galeria" && !h) ? 'aria-current="page"' : ""}>${t}</a>`).join("")}<a class="solo-movil" href="#/">Salir</a></nav><div class="cab-acc"><a class="cab-link" href="#/">Salir</a><a class="btn am" href="#/contratar">Solicitar</a><button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header><main id="contenido" tabindex="-1" class="portal">${html}</main>${franja}`;
-const linea = e => `<ol class="linea" aria-label="Estado del trabajo">${ESTADOS.map((t, i) => `<li class="${i < e ? "ok" : ""}" ${i === e ? 'aria-current="step"' : ""}>${ojo()}<span>${t}</span></li>`).join("")}</ol>`;
-export function portal(sub, id) {
-  if (sub === "galeria") return galeria(id);
-  if (sub === "solicitudes") return `<section class="ancho encab"><h1>Solicitudes</h1></section><section class="ancho lista-s">${S.solicitudes.map(s => `<article><div class="fila"><div><h2>${esc(s.propiedad)}</h2><p>${esc(s.servicio)}${s.total ? ` · ${gs(s.total)}` : ""} · ${esc(s.direccion)}</p></div><p class="der"><small>${s.id}</small>${fecha(s.fecha)}, ${s.franja.toLowerCase()}</p></div>${linea(s.estado)}</article>`).join("")}</section>`;
-  if (sub === "plan") { const b = mios().reduce((a, t) => a + t.bytes, 0); return `<section class="ancho encab"><h1>Mi plan</h1></section><section class="ancho dos-c"><article class="caja-v"><small>Servicio de tu última producción</small><h2>${esc(mios()[0].servicio)}</h2><p>${(S.planes.find(p => p.nombre === mios()[0].servicio)?.incluye || []).slice(0, 4).map(esc).join(". ")}</p><a class="btn am" href="#/planes">Ver servicios y precios</a></article><article><h2>Tu espacio</h2><strong class="gran">${peso(b)}</strong><p>ocupan tus ${mios().length} producciones.</p>${mios().map(t => `<div class="uso"><span>${esc(t.nombre)}</span><span>${peso(t.bytes)}</span></div>`).join("")}</article></section>`; }
-  if (sub === "cuenta") return `<section class="ancho encab"><h1>Cuenta</h1></section><section class="ancho cuenta"><dl class="datos"><div><dt>Titular</dt><dd>${YO}</dd></div><div><dt>Correo</dt><dd>demo@ejemplo.com</dd></div><div><dt>Acceso</dt><dd>Privado, solo tu cuenta</dd></div></dl><a class="btn vi" href="#/">Cerrar sesión</a></section>`;
-  const m = mios(), listos = m.filter(t => t.estado === 6), curso = m.filter(t => t.estado < 6), [u, ...otros] = listos;
-  return `${u ? `<section class="port-h"><div class="ancho port-g"><div><p>Hola, ${YO}</p><h1>${esc(u.nombre)} ya está lista</h1><p>${u.fotos.length} fotografías y 1 video · ${peso(u.bytes)} · ${fecha(u.fecha)}</p><div class="fila"><a class="btn am" href="#/portal/galeria/${u.id}">Abrir galería</a><button class="btn tr" data-a="zip" data-id="${u.id}">${ico("bajar")} Descargar todo</button></div></div>${obturador(u.fotos[0], "blanco", u.nombre)}</div></section>` : ""}
-${curso.length ? `<section class="ancho sec"><div class="tit"><h2>En curso</h2></div>${curso.map(t => `<article class="curso"><div class="curso-i">${foto(t.fotos[0], "")}</div><div><h3>${esc(t.nombre)}</h3><p>${esc(t.servicio)} · ${esc(t.direccion)} · ${fecha(t.fecha)}</p>${linea(t.estado)}</div></article>`).join("")}</section>` : ""}
-<section class="ancho sec"><div class="tit"><h2>Mis álbumes</h2></div><div class="grilla tres">${listos.map(t => `<a class="produ" href="#/portal/galeria/${t.id}"><div class="produ-i">${foto(t.fotos[0], "")}</div><h3>${esc(t.nombre)}</h3><p>${t.fotos.length} fotos · ${peso(t.bytes)} · ${fecha(t.fecha)}</p></a>`).join("")}</div></section>`;
+/* Portal de clientes: cada uno entra con el acceso que le da Muller Home desde el ERP (Fotografía › Clientes y entregas)
+   y descarga lo que incluye su plan, en calidad original. Los enlaces a los archivos vienen firmados y vencen a las 6 horas. */
+import { esc, $, fecha, peso, ojo, ico, toast, bajar, zip } from "./nucleo.js";
+import { BASE } from "./erp.js";
+import { CLIENTE, formatos, franja, noHay } from "./publico.js";
+const API = BASE && BASE + "/api/publico/portal", CLAVE = "muller-home-portal", VIGENCIA = 5 * 36e5, ZIP_MAX = 500 * 1024 ** 2;
+let D = null, traido = 0, G = { id: "", tab: "foto", sel: new Set };
+const token = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
+const olvidar = () => { D = null; for (const k in CLIENTE) delete CLIENTE[k]; try { localStorage.removeItem(CLAVE); } catch {} };
+async function pedir(metodo, cuerpo) {
+  if (!API) throw new Error("El portal no está disponible en esta copia de la página.");
+  const t = token(), h = {}; if (cuerpo) h["content-type"] = "application/json"; else if (t) h.authorization = "Bearer " + t;
+  let r; try { r = await fetch(API, { method: metodo, headers: h, body: cuerpo && JSON.stringify(cuerpo), signal: AbortSignal.timeout(20000) }); } catch { throw new Error("No se pudo conectar. Revisá tu conexión y probá de nuevo."); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j?.ok) { const e = new Error(j?.error || "Algo falló. Probá de nuevo."); e.status = r.status; throw e; }
+  return j.data;
 }
-let G = { tab: "fotos", cal: "original", sel: new Set, id: "" };
-function galeria(id) { const t = mios().find(x => x.id === id && x.estado === 6); if (!t) return noHay("Esta entrega todavía no está disponible", "portal", "Volver a mis producciones"); G = { tab: "fotos", cal: "original", sel: new Set, id }; return `<div id="gal">${cuerpo()}</div>`; }
+const NAV = `<a href="#/portal">Mis entregas</a>`;
+const marco = html => `<header class="cab"><a class="placa" href="#/portal" aria-label="Portal de clientes"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a><nav id="nav" aria-label="Portal de clientes">${NAV}<a class="solo-movil" href="#/acceso" data-a="salir">Salir</a></nav><div class="cab-acc"><a class="cab-link" href="#/acceso" data-a="salir">Salir</a><a class="btn am" href="#/contratar${D?.plan ? "?plan=" + esc(D.plan.id) : ""}">Solicitar</a><button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header><main id="contenido" tabindex="-1" class="portal">${html}</main>${franja}`;
+
+export async function ingresar(form) {
+  const b = form.querySelector("button"), err = form.querySelector("[role=alert]"); if (b.disabled) return;
+  b.disabled = true; b.textContent = "Ingresando"; err.textContent = "";
+  try { const { token: t } = await pedir("POST", { email: form.u.value.trim(), clave: form.c.value }); localStorage.setItem(CLAVE, t); D = null; location.hash = "#/portal"; }
+  catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = "Ingresar"; }
+}
+export async function salir() { await pedir("DELETE").catch(() => {}); olvidar(); location.hash = "#/acceso"; }
+
+/** Dibuja el portal. `vigente` avisa si el cliente ya se fue a otra página mientras cargaba. */
+export async function abrir(app, sub, id, vigente) {
+  if (!token()) return location.replace("#/acceso");
+  if (!D || Date.now() - traido > VIGENCIA) {
+    app.innerHTML = marco(`<section class="ancho encab" role="status"><h1>Cargando tus entregas</h1></section>`);
+    try { D = await pedir("GET"); traido = Date.now(); Object.assign(CLIENTE, { nombre: D.cliente, mail: D.email, tel: D.telefono || "" }); }
+    catch (e) {
+      if (e.status === 401) { olvidar(); if (vigente()) { toast(e.message); location.replace("#/acceso"); } return; }
+      if (vigente()) app.innerHTML = marco(`<section class="ancho nada"><h1>No pudimos cargar tus entregas</h1><p>${esc(e.message)}</p><button class="btn am" data-a="reintentar">Reintentar</button></section>`);
+      return;
+    }
+    if (!vigente()) return;
+  }
+  app.innerHTML = marco(sub === "galeria" ? galeria(id) : lista());
+}
+const cuenta = (n, uno, varios) => n ? `${n} ${n === 1 ? uno : varios}` : "";
+const TIPOS = [["foto", "Fotos", "foto", "fotos"], ["video", "Videos", "video", "videos"], ["raw", "En crudo", "foto en crudo", "fotos en crudo"], ["otro", "Otros archivos", "archivo", "archivos"]];
+const resumen = e => { return [...TIPOS.map(([k, , uno, varios]) => cuenta(e.archivos.filter(a => a.tipo === k).length, uno, varios)), peso(e.archivos.reduce((s, a) => s + a.bytes, 0)), fecha(e.fecha)].filter(Boolean).join(" · "); };
+const imagen = (a, alt = "") => `<img class="foto" src="${esc(a.ver)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+const portada = e => { const a = e.archivos.find(x => x.tipo === "foto" && x.ver); return a ? imagen(a) : `<span class="sin-foto">${ico("play", 46)}</span>`; };
+const miPlan = p => `<section class="ancho"><div class="mi-plan"><div>${formatos(p)}<h2>${esc(p.nombre)}</h2>${p.gb ? `<p>Usaste ${peso(D.usado)} de ${p.gb.toLocaleString("es-PY")} GB</p>` : ""}</div><ul>${p.incluye.map(x => `<li>${ojo("ch")}<span>${esc(x)}</span></li>`).join("")}</ul></div></section>`;
+const lista = () => `<section class="ancho encab"><h1>Hola, ${esc(D.cliente)}</h1><p>${D.entregas.length ? "Elegí una entrega para ver y descargar tu material." : "Todavía no hay entregas publicadas. Te avisamos cuando tu material esté listo."}</p></section>
+<section class="ancho sec"><div class="grilla tres">${D.entregas.map(e => `<a class="produ" href="#/portal/galeria/${e.id}"><div class="produ-i">${portada(e)}</div><h3>${esc(e.titulo)}</h3><p>${esc(resumen(e))}</p></a>`).join("")}</div></section>${D.plan ? miPlan(D.plan) : ""}`;
+const actual = () => D?.entregas.find(e => e.id === G.id);
+const de = tipo => actual().archivos.filter(a => a.tipo === tipo);
+function galeria(id) {
+  const e = D.entregas.find(x => x.id === id); if (!e) return noHay("No encontramos esa entrega", "portal", "Volver a mis entregas");
+  G = { id, tab: TIPOS.find(([k]) => e.archivos.some(a => a.tipo === k))?.[0], sel: new Set }; return `<div id="gal">${cuerpo()}</div>`;
+}
 function cuerpo() {
-  const t = S.trabajos.find(x => x.id === G.id);
-  return `<section class="ancho encab gal-h"><div><a class="volver" href="#/portal">${ico("atras", 16)} Mis producciones</a><h1>${esc(t.nombre)}</h1><p>${esc(t.direccion)} · producida el ${fecha(t.fecha)} · ${peso(t.bytes)}</p></div><button class="btn am" data-a="zip" data-id="${t.id}">${ico("bajar")} Descargar todo</button></section>
-<div class="gal-bar"><div class="ancho"><div class="tabs" role="tablist">${[["fotos", `Fotografías · ${t.fotos.length}`], ["video", "Video · 1"]].map(([k, x]) => `<button role="tab" aria-selected="${G.tab === k}" data-a="gtab" data-id="${k}">${x}</button>`).join("")}</div>${G.tab === "fotos" ? `<div class="seg" role="group" aria-label="Calidad de descarga">${[["original", "Original"], ["web", "Versión web"]].map(([k, x]) => `<button data-a="gcal" data-id="${k}" aria-pressed="${G.cal === k}">${x}</button>`).join("")}</div>${G.sel.size ? `<button class="btn am" data-a="gsel">${ico("bajar")} Descargar ${G.sel.size}</button>` : ""}` : ""}</div></div>
-<section class="ancho">${G.tab === "fotos" ? `<div class="gal-f">${t.fotos.map((f, i) => `<figure class="${G.sel.has(i) ? "sel" : ""}"><button data-a="visor" data-l="${t.fotos.join()}" data-i="${i}" aria-label="Ampliar ${NOMBRES[f] || "foto"}">${foto(f)}</button><label class="chk"><input type="checkbox" data-gsel="${i}" ${G.sel.has(i) ? "checked" : ""} aria-label="Seleccionar ${NOMBRES[f] || "foto"}"><span>${ojo()}</span></label><figcaption>${NOMBRES[f] || "Fotografía"}<button data-a="una" data-i="${i}" aria-label="Descargar ${NOMBRES[f] || "foto"}">${ico("bajar")}</button></figcaption></figure>`).join("")}</div>` : `<button class="vid-p" data-a="video" data-l="${t.fotos.join()}" data-t="${esc(t.nombre)}">${foto(t.fotos[0], "")}<span>${ico("play", 46)}</span><b>Reproducir recorrido</b></button><p class="nota cen">Recorrido de demostración armado con las imágenes de la entrega. El archivo de video se podrá descargar cuando exista.</p>`}</section>`;
+  const e = actual(), fotos = de("foto"), videos = de("video");
+  const archivos = l => `<ul class="arch">${l.map(a => `<li><span class="nom">${esc(a.nombre)}<small>${peso(a.bytes)}</small></span><a class="btn am" href="${esc(a.descarga)}" download aria-label="Descargar ${esc(a.nombre)}">${ico("bajar")} Descargar</a></li>`).join("")}</ul>`;
+  return `<section class="ancho encab gal-h"><div><a class="volver" href="#/portal">${ico("atras", 16)} Mis entregas</a><h1>${esc(e.titulo)}</h1><p>${esc([e.servicio, e.lugar].filter(Boolean).join(" · "))}</p><p>${esc(resumen(e))}</p></div>${fotos.length ? `<button class="btn am" data-a="ptodas">${ico("bajar")} Descargar ${fotos.length === 1 ? "la foto" : "todas las fotos"}</button>` : ""}</section>
+<div class="gal-bar"><div class="ancho"><div class="tabs" role="tablist">${TIPOS.map(([k, t]) => [k, t, de(k)]).filter(x => x[2].length).map(([k, t, l]) => `<button role="tab" aria-selected="${G.tab === k}" data-a="ptab" data-id="${k}">${t} · ${l.length}</button>`).join("")}</div>${G.tab === "foto" && G.sel.size ? `<button class="btn am" data-a="psel">${ico("bajar")} Descargar ${G.sel.size}</button>` : ""}</div></div>
+<section class="ancho">${G.tab === "foto" ? `<div class="gal-f">${fotos.map((a, i) => `<figure class="${G.sel.has(a.id) ? "sel" : ""}"><button data-a="pver" data-i="${i}" aria-label="Ampliar ${esc(a.nombre)}">${imagen(a, a.nombre)}</button><label class="chk"><input type="checkbox" data-psel="${a.id}" ${G.sel.has(a.id) ? "checked" : ""} aria-label="Seleccionar ${esc(a.nombre)}"><span>${ojo()}</span></label><figcaption><span class="nom">${esc(a.nombre)}</span><a class="baja" href="${esc(a.descarga)}" download aria-label="Descargar ${esc(a.nombre)}">${ico("bajar")}</a></figcaption></figure>`).join("")}</div>`
+    : G.tab !== "video" ? archivos(de(G.tab)) : `<div class="gal-v">${videos.map(a => `<figure><video controls preload="metadata" playsinline src="${esc(a.ver)}"></video><figcaption><span class="nom">${esc(a.nombre)}<small>${peso(a.bytes)}</small></span><a class="btn am" href="${esc(a.descarga)}" download>${ico("bajar")} Descargar</a></figcaption></figure>`).join("")}</div>`}</section>`;
 }
 const repintar = () => $("#gal").innerHTML = cuerpo();
-export const gtab = v => { G.tab = v; repintar(); }, gcal = v => { G.cal = v; repintar(); }, gsel = i => { G.sel.has(+i) ? G.sel.delete(+i) : G.sel.add(+i); repintar(); $(`[data-gsel="${i}"]`)?.focus(); };
-async function archivo(id, i, cal) {
-  const base = String(i + 1).padStart(2, "0") + "-" + (NOMBRES[id] ? id : "foto");
-  if (cal === "original") { if (!FOTOS[id] && NOMBRES[id]) return [base + ".svg", new Blob([svgEscena(id)], { type: "image/svg+xml" })]; const b = await (await fetch(urlEscena(id))).blob(); return [base + "." + (b.type.split("/")[1] || "jpg"), b]; }
-  const im = new Image; im.src = urlEscena(id); await im.decode(); const c = document.createElement("canvas"); c.width = 1600; c.height = Math.round(1600 * im.naturalHeight / im.naturalWidth); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return [base + "-web.jpg", await new Promise(r => c.toBlob(r, "image/jpeg", .88))];
+export const ptab = d => { G.tab = d.id; repintar(); };
+export const elegir = id => { G.sel.has(id) ? G.sel.delete(id) : G.sel.add(id); repintar(); $(`[data-psel="${id}"]`)?.focus(); };
+export const fotosActuales = () => de("foto").map(a => ({ src: a.ver, alt: a.nombre }));
+
+/** Fotos originales en ZIP. Si pesan mucho, sale más de un ZIP para no llenar la memoria del celular. */
+let bajando = false;
+async function descargar(l) {
+  if (bajando) return toast("Ya hay una descarga en curso"); bajando = true;
+  const e = actual(), base = e.titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "fotos";
+  const tandas = [[]]; let suma = 0;
+  for (const a of l) { if (suma + a.bytes > ZIP_MAX && tandas.at(-1).length) { tandas.push([]); suma = 0; } tandas.at(-1).push(a); suma += a.bytes; }
+  try {
+    let n = 0; const usados = new Set;
+    for (const [i, t] of tandas.entries()) {
+      const partes = [];
+      for (const a of t) {
+        toast(`Descargando foto ${++n} de ${l.length}`);
+        const r = await fetch(a.descarga); if (!r.ok) throw new Error();
+        let nombre = a.nombre.replace(/[\\/:*?"<>|]/g, "-"); if (usados.has(nombre)) nombre = `${n}-${nombre}`; usados.add(nombre); partes.push([nombre, await r.blob()]);
+      }
+      bajar(await zip(partes), base + (tandas.length > 1 ? `-${i + 1}` : "") + ".zip");
+    }
+    toast("Descarga lista");
+  } catch { toast("Se cortó la descarga. Probá de nuevo."); }
+  bajando = false;
 }
-export async function descargarUna(i) { const t = S.trabajos.find(x => x.id === G.id), [n, b] = await archivo(t.fotos[i], +i, G.cal); bajar(b, n); toast("Descargando " + n); }
-export async function descargarZip(id, idx) { const t = S.trabajos.find(x => x.id === id), l = idx ?? t.fotos.map((_, i) => i); toast("Preparando la descarga"); const a = []; for (const i of l) a.push(await archivo(t.fotos[i], i, G.id === id ? G.cal : "original")); bajar(await zip(a), t.nombre.toLowerCase().replace(/\s+/g, "-") + ".zip"); }
-export const descargarSel = () => descargarZip(G.id, [...G.sel].sort((a, b) => a - b));
+export const todas = () => descargar(de("foto"));
+export const elegidas = () => descargar(de("foto").filter(a => G.sel.has(a.id)));
+export const reintentar = () => { D = null; };
