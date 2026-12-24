@@ -43,8 +43,6 @@ export const PLANES = [
   { id: "ia", nombre: "Adicional + AI", precio: 300000, adicional: true, incluye: ["Animaciones especiales de construcción o loteamiento, para propiedades de alto valor comercial y proyección"], formatos: ["ia", "foto"] },
 ];
 export const ESTADOS = ["Solicitud recibida", "Pendiente de coordinación", "Agendado", "Producción realizada", "En edición", "Disponible para revisión", "Entregado"];
-export const ETAPAS = ["Nuevo contacto", "Cotización", "Negociación", "Servicio contratado", "En producción", "Entregado"];
-export const ROLES = ["Administrador general", "Comercial", "Coordinador", "Fotógrafo", "Videógrafo", "Editor"];
 export const PRODUCCIONES = [
   { id: "p1", nombre: "Casa con patio", tipo: "Residencial", servicio: "Fotografía + video", lugar: "Villa Morra, Asunción", fotos: ["casa-patio", "casa-patio-2", "estar", "cocina", "dormitorio", "bano", "casa-noche"], linea: "La casa se entiende desde el patio: ahí empieza y termina el recorrido." },
   { id: "p2", nombre: "Terraza al poniente", tipo: "Residencial", servicio: "Fotografía", lugar: "Carmelitas, Asunción", fotos: ["terraza-noche", "terraza", "estar-noche", "dormitorio-2"], linea: "Una sola hora de luz para contar por qué alguien viviría acá." },
@@ -54,7 +52,7 @@ export const PRODUCCIONES = [
 ];
 const GB = 1024 ** 3, MB = 1024 ** 2;
 export const INICIAL = {
-  v: 3, total: 20 * GB, favoritos: [], estadoProp: {}, destacadas: ["MH-101", "MH-109", "MH-103", "MH-107"],
+  v: 4, total: 20 * GB, favoritos: [], estadoProp: {}, destacadas: ["MH-101", "MH-109", "MH-103", "MH-107"],
   titular: ["Una propiedad.", "Otra perspectiva."],
   planes: PLANES,
   solicitudes: [
@@ -67,13 +65,6 @@ export const INICIAL = {
     { id: "T-15", cliente: "Agencia Demo Norte", nombre: "Vidriera doble", servicio: "Cápsula Rookie", direccion: "Fernando de la Mora", fecha: "2026-12-21", estado: 3, resp: "Usuario 06", fotos: ["local-noche", "local"], bytes: 2.4 * GB },
     { id: "T-16", cliente: "Agencia Demo Sur", nombre: "Planta abierta", servicio: "Fotografía Simple", direccion: "Las Mercedes, Asunción", fecha: "2026-12-28", estado: 2, resp: "Usuario 04", fotos: ["oficina"], bytes: .6 * GB },
   ],
-  crm: [
-    ["Agencia Demo Centro", "Producción para agencias", 0], ["Propietario Demo", "Fotografía Simple", 0], ["Constructora Demo", "Cápsula Pro", 1], ["Agente Demo", "Contenido para redes", 2], ["Agencia Demo Sur", "Fotografía Simple", 3], ["Cliente Demo", "Fotografía Simple", 4], ["Agencia Demo Norte", "Cápsula Rookie", 4], ["Cliente Demo", "Cápsula Pro", 5],
-  ].map(([cliente, servicio, etapa], i) => ({ id: "C" + i, cliente, servicio, etapa, resp: "Usuario 0" + (2 + i % 2) })),
-  agenda: [
-    { dia: 0, hora: "09:00", cliente: "Agencia Demo Norte", lugar: "Fernando de la Mora", pro: "Usuario 06" }, { dia: 1, hora: "08:30", cliente: "Agencia Demo Sur", lugar: "Las Mercedes", pro: "Usuario 04" },
-    { dia: 1, hora: "08:30", cliente: "Propietario Demo", lugar: "Lambaré", pro: "Usuario 04" }, { dia: 3, hora: "17:30", cliente: "Constructora Demo", lugar: "Carmelitas", pro: "Usuario 05" }, { dia: 4, hora: "10:00", cliente: "Cliente Demo", lugar: "Recoleta", pro: "Usuario 04" },
-  ],
-  usuarios: ["Administrador general", "Comercial", "Comercial", "Fotógrafo", "Fotógrafo", "Videógrafo", "Editor", "Editor", "Coordinador", "Coordinador"].map((rol, i) => ({ nombre: "Usuario " + String(i + 1).padStart(2, "0"), rol, activo: true })),
+  consultas: [], // pedidos de visita, para enviar al ERP cuando se conecte
 };
 export { GB, MB };

@@ -23,11 +23,10 @@ const SITIO = [
   [".hero h1 span, .banda h1, .encab h1, .cat-t h1, .pro-h h1, .port-h h1, .acc-f h1, .cierre h2, .tit h2, .serv h2, .cli h2", "titular"],
   [".hero-f", "portada"], [".obt-cola", "cola"], [".obt-foto", "obturador"], [".hero-sel .ojo, .pl li .ojo, .linea .ojo", "ojo"],
   [".prop-img, .pl-i, .produ-i, .servs-i, .curso-i, .cli-f .foto, .ag-f a, .gal > button, .gal-f figure > button, .vid-p", "destapa"],
-  [".pl h2, .adic .pl-p, .franja i, .barras i, .medidor i", "barra"],
+  [".pl h2, .adic .pl-p, .franja i, .medidor i", "barra"],
   [".hero-t p, .hero-t .fila, .banda p, .busca, .encab > p, .encab .chips, .encab > .btn, .tit .enl, .prop-t, .produ h3, .produ p, .indice li, .serv .btn, .cli p, .cli .btn, .servs article > div:last-child, .agentes article > div:first-child, .fms, .pl .pl-p, .pl .btn, .cierre .btn, .port-g > div:first-child > :not(h1), .pro-g > div:first-child > :not(h1), .lista-s article, .curso h3, .curso h3 + p, .caja-v, .caja-v + article, .datos > div, .acc-f form, .acc-f .nota, .acc-d, .wiz form, .resu", "sube"],
 ];
-const ADMIN = [[".barras i, .medidor i", "barra"], [".adm-t, .kpi, .tabla, .kan > section, .sem > section, .ed-planes fieldset, main > form, .alm", "suave"]];
-const GRUPO = ".prop, .produ, .pl, .indice li, .servs article, .agentes article, .curso, .lista-s article, .kan > section, .sem > section, fieldset";
+const GRUPO = ".prop, .produ, .pl, .indice li, .servs article, .agentes article, .curso, .lista-s article, fieldset";
 const quieto = () => document.hidden || !Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pend = new Map, obs;
 
@@ -46,7 +45,7 @@ const aLaVista = el => { const r = el.getBoundingClientRect(); return r.bottom >
 
 export function entrar() {
   todo(); if (quieto()) return;
-  const app = document.getElementById("app"), reglas = document.body.dataset.zona === "admin" ? ADMIN : SITIO;
+  const app = document.getElementById("app"), reglas = SITIO;
   for (const [sel, tipo] of reglas) for (const el of app.querySelectorAll(sel)) if (!pend.has(el)) pend.set(el, crear(el, tipo));
   obs = new IntersectionObserver(l => tanda(l.filter(x => x.isIntersecting).map(x => x.target)), { threshold: 0, rootMargin: "0px 0px 12% 0px" });
   for (const el of pend.keys()) obs.observe(el);

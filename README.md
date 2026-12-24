@@ -2,13 +2,12 @@
 
     node servidor.mjs            →  http://localhost:4327
 
-Sin dependencias ni compilación. No se conecta al ERP ni a su base: los cambios quedan en el navegador
-(Administrador › Contenido web › Restaurar datos de ejemplo).
+Sin dependencias ni compilación. Todavía no se conecta al ERP: los datos son de ejemplo y los cambios quedan en el navegador.
+La administración (propiedades, clientes, CRM, precios) se hace desde el ERP; el sitio no tiene panel propio.
 
 | Sitio | `#/`, `#/propiedades`, `#/producciones`, `#/servicios`, `#/planes`, `#/agentes`, `#/contratar` |
 |---|---|
 | Portal de clientes | `#/portal` |
-| Administrador | `#/admin` |
 
 ## Marca (BRAND Muller Home 2027.pdf)
 - `marca/`: vectores extraídos del PDF, sin redibujar, con los HEX que indica el manual. El logotipo va siempre sobre blanco: el manual no define versión en negativo.
@@ -20,7 +19,7 @@ Las fotos son de banco (Pexels, ver `fotos/CREDITOS.md`) y temporales. Para reem
 
 ## Animaciones de entrada
 
-Están en `js/entrada.js`: `TIPOS` define cada movimiento y su duración; `SITIO` y `ADMIN`, a qué elementos se aplica. Se respetan los sistemas con movimiento reducido.
+Están en `js/entrada.js`: `TIPOS` define cada movimiento y su duración; `SITIO`, a qué elementos se aplica. Se respetan los sistemas con movimiento reducido.
 
 ## Mapa
 

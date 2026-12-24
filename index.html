@@ -15,7 +15,6 @@
 <link rel="modulepreload" href="js/mapa.js">
 <link rel="modulepreload" href="js/publico.js">
 <link rel="modulepreload" href="js/portal.js">
-<link rel="modulepreload" href="js/admin.js">
 <script>
 // La foto de portada empieza a bajar antes que el resto
 if (/^(#\/?)?$/.test(location.hash)) document.head.insertAdjacentHTML("beforeend", '<link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset="' + [800, 1200, 1600, 2400].map(w => "fotos/web/casa-patio-" + w + ".avif " + w + "w").join(", ") + '" imagesizes="(max-width: 640px) 160vw, 100vw">');
