@@ -1,4 +1,5 @@
 import { S, guardar, $, $$, toast } from "./nucleo.js";
+import { cargarErp } from "./erp.js";
 import * as P from "./publico.js"; import * as C from "./portal.js";
 import { cambiarFoto, fotoPortada } from "./escenas.js"; import { entrar } from "./entrada.js"; import { montarMapa, resaltar } from "./mapa.js";
 const app = $("#app"), TIT = { "": "Inicio", propiedades: "Propiedades", propiedad: "Propiedad", producciones: "Producciones", produccion: "Producción", servicios: "Servicios", planes: "Planes", agentes: "Agentes", contratar: "Contratar", acceso: "Acceso clientes", portal: "Portal de clientes" };
@@ -44,4 +45,6 @@ document.addEventListener("change", e => { const t = e.target, d = t.dataset; if
 document.addEventListener("keydown", e => { if (e.key === "Escape") { const d = $(".des[open]"); if (d) { d.open = false; d.firstElementChild.focus(); } } if ($("#vis-f")?.isConnected && $("#modal").open) { if (e.key === "ArrowRight") P.mover(1); if (e.key === "ArrowLeft") P.mover(-1); } });
 let x0; document.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true }); document.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0; if ($("#vis-f") && $("#modal").open && Math.abs(dx) > 40) P.mover(dx < 0 ? 1 : -1); });
 document.addEventListener("mouseover", e => { const a = e.target.closest?.("[data-ver]"); if (a) cambiarFoto($(".serv-o .obt-foto img"), a.dataset.ver); const p = e.target.closest?.(".res .prop a"); resaltar(p?.hash.split("/").pop()); });
+// Si el ERP trae novedades se redibuja, salvo que haya un formulario o una ventana en uso
+await cargarErp(() => { if (!$("#modal").open && !$("#wiz") && !document.activeElement?.matches("input, select, textarea")) repintar(); });
 pintar(); entrar();

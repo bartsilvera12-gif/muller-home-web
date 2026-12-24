@@ -82,7 +82,7 @@ async function montar(h) {
   } catch (e) { console.warn("Mapa no disponible:", e.message); m = undefined; return rendirse($(".mapa[data-ids]")); }
   if (!h.isConnected) return;
   actual = propiedades(h).filter(p => UBICACION[p.id]); h.replaceChildren(nodo);
-  if (actual.length === 1) h.insertAdjacentHTML("beforeend", "<small>Ubicación aproximada, por barrio</small>");
+  if (actual.length === 1) h.insertAdjacentHTML("beforeend", "<small>Ubicación aproximada</small>");
   m.resize(); encuadrar(actual); marcar();
 }
 /** Llamar después de dibujar una página: monta el mapa cuando está por verse. */

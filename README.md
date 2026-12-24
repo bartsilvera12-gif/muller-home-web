@@ -2,8 +2,14 @@
 
     node servidor.mjs            →  http://localhost:4327
 
-Sin dependencias ni compilación. Todavía no se conecta al ERP: los datos son de ejemplo y los cambios quedan en el navegador.
-La administración (propiedades, clientes, CRM, precios) se hace desde el ERP; el sitio no tiene panel propio.
+Sin dependencias ni compilación. El panel de administración es el ERP (`mullerhome.neura.com.py`):
+
+- **Propiedades, fotos y destacadas:** Inmobiliaria › Propiedades, en la ficha de cada una. Las fotos se comprimen solas al subirlas.
+- **Portada, WhatsApp, servicios y precios, producciones y agentes:** Inmobiliaria › Sitio web.
+- **Visitas y contrataciones** que se piden en el sitio: entran al CRM.
+
+La conexión está en `js/erp.js`. Los datos de `js/datos.js` son de ejemplo y se muestran hasta que en Sitio web se prende "Mostrar los datos del ERP en la página". En localhost no se conecta, salvo con `?erp=http://localhost:3000`.
+El portal de clientes todavía es una demostración: no usa cuentas reales ni datos del ERP.
 
 | Sitio | `#/`, `#/propiedades`, `#/producciones`, `#/servicios`, `#/planes`, `#/agentes`, `#/contratar` |
 |---|---|

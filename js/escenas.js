@@ -42,8 +42,14 @@ export const svgEscena = id => `<svg xmlns="http://www.w3.org/2000/svg" viewBox=
 const cache = {};
 export const urlEscena = id => id.startsWith("blob:") ? id : FOTOS[id] || (cache[id] ??= "data:image/svg+xml," + encodeURIComponent(svgEscena(id)));
 // En pantalla se usan versiones livianas (fotos/web, AVIF) del ancho justo; los JPG quedan para descargar y como respaldo.
-const real = id => FOTOS[id]?.startsWith("fotos/");
-const anchos = (id, ws) => ws.map(w => `fotos/web/${id}-${w}.avif ${w}w`).join(", ");
+const real = id => WEB[id] || FOTOS[id]?.startsWith("fotos/");
+// Fotos cargadas en el ERP: ya vienen comprimidas en varios anchos (…-480.webp, …-800.webp)
+const WEB = {};
+export function registrarFoto(f, nombre) {
+  const m = /([\w-]+)-\d+\.webp$/.exec(f?.src || ""); if (!m || !/^(https:\/\/|http:\/\/localhost:)[\w./-]+$/.test(f.src) || !f.anchos?.length) return "";
+  WEB[m[1]] = { base: f.src.replace(/-\d+\.webp$/, ""), anchos: f.anchos.map(Number) }; FOTOS[m[1]] = f.src; NOMBRES[m[1]] = nombre; return m[1];
+}
+const anchos = (id, ws) => WEB[id] ? WEB[id].anchos.map(w => `${WEB[id].base}-${w}.webp ${w}w`).join(", ") : ws.map(w => `fotos/web/${id}-${w}.avif ${w}w`).join(", ");
 const previa = id => PREVIAS[id] ? `background:center/cover url(data:image/webp;base64,${PREVIAS[id]})` : "";
 export const foto = (id, alt, cls = "", lazy = true, tam = "100vw") => `<img class="foto ${cls}" decoding="async" ${lazy ? 'loading="lazy"' : ""} ${real(id) ? `srcset="${anchos(id, [480, 800, 1200, 1600])}" sizes="${lazy ? "auto, (max-width: 640px) 100vw, 50vw" : tam}" style="${previa(id)}"` : ""} src="${urlEscena(id)}" alt="${alt ?? NOMBRES[id] ?? ""}" width="1600" height="1067">`;
 // Portada: suma la versión de 2400 px para pantallas grandes
