@@ -31,7 +31,10 @@ export async function abrir(app, sub, id, vigente) {
   if (!token()) return location.replace("#/acceso");
   if (!D || Date.now() - traido > VIGENCIA) {
     app.innerHTML = marco(`<section class="ancho encab" role="status"><h1>Cargando tus entregas</h1></section>`);
-    try { D = await pedir("GET"); traido = Date.now(); Object.assign(CLIENTE, { nombre: D.cliente, mail: D.email, tel: D.telefono || "" }); }
+    try { D = await pedir("GET");
+      // Los archivos muy grandes los entrega el ERP: su enlace viene sin dominio
+      for (const e of D.entregas) for (const a of e.archivos) for (const k of ["ver", "descarga"]) if (a[k]?.startsWith("/")) a[k] = BASE + a[k];
+      traido = Date.now(); Object.assign(CLIENTE, { nombre: D.cliente, mail: D.email, tel: D.telefono || "" }); }
     catch (e) {
       if (e.status === 401) { olvidar(); if (vigente()) { toast(e.message); location.replace("#/acceso"); } return; }
       if (vigente()) app.innerHTML = marco(`<section class="ancho nada"><h1>No pudimos cargar tus entregas</h1><p>${esc(e.message)}</p><button class="btn am" data-a="reintentar">Reintentar</button></section>`);
