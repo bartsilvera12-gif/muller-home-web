@@ -9,6 +9,7 @@ export function pintar() {
   if (r === "acceso") return app.innerHTML = P.acceso(); if (r === "portal") { const h = location.hash; return C.abrir(app, a, b, () => location.hash === h); }
   const v = { "": P.inicio, propiedades: () => P.propiedades(q), propiedad: () => P.propiedad(a), producciones: () => P.producciones(q), produccion: () => P.produccion(a), servicios: P.servicios, planes: P.planes, agentes: P.agentes, contratar: () => P.contratar(q) }[r];
   app.innerHTML = P.marco(r, v ? v() : P.noHay("No encontramos esa página", "", "Ir al inicio")); P.contar(); montarMapa();
+  const s = $(".sub [aria-current]"); if (s) s.parentElement.scrollLeft = s.offsetLeft - 60;
 }
 const repintar = () => { const y = scrollY; pintar(); scrollTo(0, y); };
 addEventListener("hashchange", () => { $("#modal").close(); pintar(); scrollTo(0, 0); entrar(); $("#contenido")?.focus({ preventScroll: true }); });

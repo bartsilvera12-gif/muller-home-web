@@ -20,7 +20,7 @@ const TIPOS = {
   suave: [[{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], 320],
 };
 const SITIO = [
-  [".hero h1 span, .banda h1, .encab h1, .cat-t h1, .pro-h h1, .port-h h1, .acc-f h1, .cierre h2, .tit h2, .serv h2, .cli h2", "titular"],
+  [".hero h1 span, .banda h1, .encab h1, .cat-t h1, .pro-h h1, .port-h h1, .acc-f h1, .cierre h2, .tit h2, .serv h1, .cli h2", "titular"],
   [".hero-f", "portada"], [".obt-cola", "cola"], [".obt-foto", "obturador"], [".hero-sel .ojo, .pl li .ojo, .linea .ojo", "ojo"],
   [".prop-img, .pl-i, .produ-i, .servs-i, .curso-i, .cli-f .foto, .ag-f a, .gal > button, .gal-f figure > button, .vid-p", "destapa"],
   [".pl h2, .adic .pl-p, .franja i, .medidor i", "barra"],
