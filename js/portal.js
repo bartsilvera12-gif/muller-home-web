@@ -1,12 +1,12 @@
 /* Portal de clientes. La cuenta gratis se crea acá mismo y solo sirve para pedir un plan; cuando Muller Home lo acepta en el ERP
    (Fotografía › Clientes y entregas), el cliente descarga lo que incluye su plan, en calidad original. Los enlaces a los archivos vienen firmados y vencen a las 6 horas. */
 import { esc, $, fecha, peso, ojo, ico, toast, bajar, zip } from "./nucleo.js";
-import { BASE } from "./erp.js";
-import { CLIENTE, formatos, franja, noHay, plan } from "./publico.js";
-const API = BASE && BASE + "/api/publico/portal", CLAVE = "muller-home-portal", VIGENCIA = 5 * 36e5, ZIP_MAX = 500 * 1024 ** 2;
+import { BASE, enviarErp } from "./erp.js"; import { PRODUCCIONES } from "./datos.js";
+import * as P from "./publico.js"; import { CLIENTE, SESION, adicional, formatos, franja, noHay, paquetes, plan, ponerPlanes, publicaciones } from "./publico.js";
+const API = BASE && BASE + "/api/publico/portal", CLAVE = SESION, VIGENCIA = 5 * 36e5, ZIP_MAX = 500 * 1024 ** 2;
 let D = null, traido = 0, G = { id: "", tab: "foto", sel: new Set };
 const token = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
-const olvidar = () => { D = null; for (const k in CLIENTE) delete CLIENTE[k]; try { localStorage.removeItem(CLAVE); } catch {} };
+const olvidar = () => { D = null; ponerPlanes([]); for (const k in CLIENTE) delete CLIENTE[k]; try { localStorage.removeItem(CLAVE); } catch {} };
 async function pedir(metodo, cuerpo) {
   if (!API) throw new Error("El portal no está disponible en esta copia de la página.");
   const t = token(), h = {}; if (cuerpo) h["content-type"] = "application/json"; if (t && metodo !== "POST") h.authorization = "Bearer " + t;
@@ -15,8 +15,8 @@ async function pedir(metodo, cuerpo) {
   if (!r.ok || !j?.ok) { const e = new Error(j?.error || "Algo falló. Probá de nuevo."); e.status = r.status; throw e; }
   return j.data;
 }
-const nav = () => D ? (D.plan ? [["portal", "Mis entregas"], ["portal/planes", "Planes"]] : [["portal", "Planes"]]).map(([h, t]) => `<a href="#/${h}" ${location.hash === "#/" + h ? 'aria-current="page"' : ""}>${t}</a>`).join("") : "";
-const marco = html => `<header class="cab"><a class="placa" href="#/portal" aria-label="Portal de clientes"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a><nav id="nav" aria-label="Portal de clientes">${nav()}<a class="solo-movil" href="#/acceso" data-a="salir">Salir</a></nav><div class="cab-acc"><a class="cab-link" href="#/acceso" data-a="salir">Salir</a>${D?.plan ? `<a class="btn am" href="#/contratar?plan=${esc(D.plan.id)}">Solicitar</a>` : ""}<button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header><main id="contenido" tabindex="-1" class="portal">${html}</main>${franja}`;
+const nav = () => D ? [...(D.plan ? [["portal", "Mis entregas"]] : []), ["portal/planes", "Planes"], ["portal/servicios", "Servicios"], ...(PRODUCCIONES.length ? [["portal/producciones", "Producciones"]] : [])].map(([h, t]) => `<a href="#/${h}" ${location.hash === "#/" + h || h !== "portal" && location.hash.startsWith("#/" + h) || h === "portal/planes" && !D.plan && location.hash === "#/portal" ? 'aria-current="page"' : ""}>${t}</a>`).join("") : "";
+const marco = html => `<header class="cab"><a class="placa" href="#/portal" aria-label="Mi cuenta"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a><nav id="nav" aria-label="Mi cuenta">${nav()}<a class="solo-movil" href="#/">Ver propiedades</a><a class="solo-movil" href="#/acceso" data-a="salir">Salir</a></nav><div class="cab-acc"><a class="cab-link" href="#/">Ver propiedades</a><a class="cab-link" href="#/acceso" data-a="salir">Salir</a>${D?.plan ? `<a class="btn am" href="#/portal/contratar?plan=${esc(D.plan.id)}">Contratar</a>` : ""}<button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header><main id="contenido" tabindex="-1" class="portal">${html}</main>${franja}`;
 
 const ingresarCon = async (form, datos, haciendo) => {
   const b = form.querySelector("button"), err = form.querySelector("[role=alert]"), antes = b.textContent; if (b.disabled) return;
@@ -29,7 +29,7 @@ export const registrar = f => ingresarCon(f, { nombre: f.nombre.value.trim(), em
 export async function salir() { await pedir("DELETE").catch(() => {}); olvidar(); location.hash = "#/acceso"; }
 
 /** Dibuja el portal. `vigente` avisa si el cliente ya se fue a otra página mientras cargaba. */
-export async function abrir(app, sub, id, vigente) {
+export async function abrir(app, sub, id, q, vigente) {
   if (!token()) return location.replace("#/acceso");
   // Sin plan o con un pedido pendiente se consulta siempre: pudo haberse aceptado recién
   if (!D || !D.plan || D.plan_pedido || Date.now() - traido > VIGENCIA) {
@@ -37,7 +37,7 @@ export async function abrir(app, sub, id, vigente) {
     try { D = await pedir("GET");
       // Los archivos muy grandes los entrega el ERP: su enlace viene sin dominio
       for (const e of D.entregas) for (const a of e.archivos) for (const k of ["ver", "descarga"]) if (a[k]?.startsWith("/")) a[k] = BASE + a[k];
-      traido = Date.now(); Object.assign(CLIENTE, { nombre: D.cliente, mail: D.email, tel: D.telefono || "" }); }
+      ponerPlanes(D.planes); traido = Date.now(); Object.assign(CLIENTE, { nombre: D.cliente, mail: D.email, tel: D.telefono || "" }); }
     catch (e) {
       if (e.status === 401) { olvidar(); if (vigente()) { toast(e.message); location.replace("#/acceso"); } return; }
       if (vigente()) app.innerHTML = marco(`<section class="ancho nada"><h1>No pudimos cargar tu cuenta</h1><p>${esc(e.message)}</p><button class="btn am" data-a="reintentar">Reintentar</button></section>`);
@@ -45,7 +45,9 @@ export async function abrir(app, sub, id, vigente) {
     }
     if (!vigente()) return;
   }
-  app.innerHTML = marco(sub === "galeria" ? galeria(id) : sub === "planes" || !D.plan ? planes() : lista());
+  // Contratar una sesión necesita un plan aceptado; sin plan se elige uno primero
+  const v = { galeria: () => galeria(id), servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => D.plan ? P.contratar(q) : planes(), planes }[sub];
+  app.innerHTML = marco((v || (D.plan ? lista : planes))());
 }
 const cuenta = (n, uno, varios) => n ? `${n} ${n === 1 ? uno : varios}` : "";
 const TIPOS = [["foto", "Fotos", "foto", "fotos"], ["video", "Videos", "video", "videos"], ["raw", "En crudo", "foto en crudo", "fotos en crudo"], ["otro", "Otros archivos", "archivo", "archivos"]];
@@ -53,10 +55,18 @@ const resumen = e => { return [...TIPOS.map(([k, , uno, varios]) => cuenta(e.arc
 const imagen = (a, alt = "") => `<img class="foto" src="${esc(a.ver)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const portada = e => { const a = e.archivos.find(x => x.tipo === "foto" && x.ver); return a ? imagen(a) : `<span class="sin-foto">${ico("play", 46)}</span>`; };
 const miPlan = p => `<section class="ancho"><div class="mi-plan"><div>${formatos(p)}<h2>${esc(p.nombre)}</h2>${p.gb ? `<p>Usaste ${peso(D.usado)} de ${p.gb.toLocaleString("es-PY")} GB</p>` : ""}</div><ul>${p.incluye.map(x => `<li>${ojo("ch")}<span>${esc(x)}</span></li>`).join("")}</ul></div></section>`;
-const pedido = () => D.planes.find(p => p.id === D.plan_pedido);
+const pedido = () => paquetes().find(p => p.id === D.plan_pedido);
 const boton = p => p.id === D.plan?.id ? `<p class="pl-e">Es tu plan actual</p>` : p.id === D.plan_pedido ? `<p class="pl-e">Solicitud enviada</p>` : `<button class="btn vi" data-a="pedirplan" data-id="${esc(p.id)}">Solicitar ${esc(p.nombre)}</button>`;
-const planes = () => { const l = D.planes, s = pedido(); return `<section class="ancho encab"><h1>${D.plan ? "Planes" : `Hola, ${esc(D.cliente)}`}</h1><p>${s ? `Recibimos tu solicitud de <strong>${esc(s.nombre)}</strong>. Te contactamos para confirmarla y, cuando la aceptemos, lo vas a ver acá.` : D.pedido_rechazado ? "No pudimos aceptar tu última solicitud. Escribinos o elegí otro plan." : D.plan ? `Hoy tenés <strong>${esc(D.plan.nombre)}</strong>. Si querés cambiar, elegí otro y mandanos la solicitud.` : "Tu cuenta está lista. Elegí un plan y mandanos la solicitud: cuando la aceptemos, acá vas a ver y descargar tus fotos y videos."}</p></section>
-<section class="ancho pls">${l.slice(0, 3).map((p, i, x) => plan(p, i, x, boton)).join("")}</section>${l.length > 3 ? `<section class="ancho pls dos-p">${l.slice(3).map((p, i, x) => plan(p, i, x, boton)).join("")}</section>` : ""}`; };
+const pedidas = new Set, botonPub = p => pedidas.has(p.id) ? `<p class="pl-e">Solicitud enviada</p>` : `<button class="btn vi" data-a="pedirpub" data-id="${esc(p.id)}">Solicitar ${esc(p.nombre)}</button>`;
+const planes = () => { const l = paquetes(), s = pedido(), pub = publicaciones(); return `<section class="ancho encab"><h1>${D.plan ? "Planes" : `Hola, ${esc(D.cliente)}`}</h1><p>${s ? `Recibimos tu solicitud de <strong>${esc(s.nombre)}</strong>. Te contactamos para confirmarla y, cuando la aceptemos, lo vas a ver acá.` : D.pedido_rechazado ? "No pudimos aceptar tu última solicitud. Escribinos o elegí otro plan." : D.plan ? `Hoy tenés <strong>${esc(D.plan.nombre)}</strong>. Si querés cambiar, elegí otro y mandanos la solicitud.` : "Tu cuenta está lista. Elegí un plan y mandanos la solicitud: cuando la aceptemos, acá vas a ver y descargar tus fotos y videos."}</p></section>
+${pub.length ? `<section class="ancho"><h2>Producción</h2></section>` : ""}<section class="ancho pls">${l.slice(0, 3).map((p, i, x) => plan(p, i, x, boton)).join("")}</section>${l.length > 3 ? `<section class="ancho pls dos-p">${l.slice(3).map((p, i, x) => plan(p, i, x, boton)).join("")}</section>` : ""}${adicional()}
+${pub.length ? `<section class="ancho sec"><h2>Publicación de inmuebles</h2><div class="pls">${pub.map(p => plan(p, 0, [p], botonPub)).join("")}</div></section>` : ""}`; };
+/** Los planes de publicación no cambian el plan del cliente: el pedido entra al CRM, como una contratación. */
+export async function pedirPublicacion(id, b) {
+  const p = publicaciones().find(x => x.id === id); if (!p || b.disabled) return; b.disabled = true; const antes = b.textContent; b.textContent = "Enviando";
+  try { await enviarErp({ tipo: "produccion", nombre: D.cliente, telefono: D.telefono || "", email: D.email, servicio: `Publicación: ${p.nombre}`, valor: p.precio, detalle: "Plan de publicación pedido desde su cuenta" }); pedidas.add(id); b.outerHTML = botonPub(p); toast("Solicitud enviada. Te contactamos para coordinar."); }
+  catch (e) { toast(e.message); b.disabled = false; b.textContent = antes; }
+}
 export async function pedirPlan(id, b) {
   if (b.disabled) return; b.disabled = true; const antes = b.textContent; b.textContent = "Enviando";
   try { await pedir("PUT", { plan: id }); D.plan_pedido = id; D.pedido_rechazado = false; $("#contenido").innerHTML = planes(); scrollTo(0, 0); $("#contenido").focus({ preventScroll: true }); toast("Solicitud enviada"); }

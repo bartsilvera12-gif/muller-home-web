@@ -11,9 +11,9 @@ Sin dependencias ni compilación. El panel de administración es el ERP (`muller
 La conexión está en `js/erp.js`. Los datos de `js/datos.js` son de ejemplo y se muestran hasta que en Planes y página web se prende "Mostrar los datos del ERP en la página". En localhost no se conecta, salvo con `?erp=http://localhost:3000`.
 El portal de clientes usa accesos reales: la gente crea su cuenta gratis en `#/cuenta` y pide un plan, que se acepta en Fotografía › Clientes y entregas (ahí también se crean a mano), y ahí se suben los archivos que descarga. En localhost hace falta `?erp=`.
 
-| Sitio | `#/`, `#/propiedades`, `#/agentes` y, dentro de Agentes, `#/servicios`, `#/planes`, `#/producciones`, `#/contratar` |
+| Sitio | `#/`, `#/propiedades`, `#/inmobiliarias`, `#/noticias` |
 |---|---|
-| Portal de clientes | `#/acceso`, `#/cuenta`, `#/portal`, `#/portal/planes` |
+| Agentes e inmobiliarias | `#/acceso`, `#/cuenta`, `#/portal` y, con sesión, `#/portal/planes`, `/servicios`, `/producciones`, `/contratar`. Los precios no están en este repositorio: los trae el ERP con la sesión iniciada. |
 
 ## Marca (BRAND Muller Home 2027.pdf)
 - `marca/`: vectores extraídos del PDF, sin redibujar, con los HEX que indica el manual. El logotipo va siempre sobre blanco: el manual no define versión en negativo.

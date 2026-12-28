@@ -32,16 +32,6 @@ export const SERVICIOS = [
   ["redes", "Contenido para redes", "Piezas adaptadas a cada formato, a partir de tu producción.", "terraza"],
   ["promo", "Promoción y posicionamiento", "Difusión de tu cartera en el portal y en canales digitales.", "local"],
 ];
-// Servicios de producción con precios reales de Muller Home (IVA incluido, en guaraníes).
-const FI = "Fotografía inmobiliaria (interior y exterior)", VI = "Video infográfico para redes sociales", DU = "Duración de 30 segundos a 1 minuto", DR = "Tomas aéreas con drone", H = "1 video horizontal", R = "1 video reel vertical 9:16";
-export const PLANES = [
-  { id: "rookie", nombre: "Cápsula Rookie", precio: 435000, incluye: [FI, VI, H, DU, DR, "Calidad 720p a 1080p"], formatos: ["h", "foto"] },
-  { id: "ava", nombre: "Cápsula Ava", precio: 527000, incluye: [FI, VI, H, R, DU, DR, "Calidad 1080p a 4K"], formatos: ["h", "v", "foto"] },
-  { id: "pro", nombre: "Cápsula Pro", precio: 677000, incluye: [FI, VI, H, R, DU, DR, "Calidad 1080p a 4K", "Tomas de video en crudo", "Fotografías en formato RAW"], formatos: ["h", "v", "crudo", "foto"] },
-  { id: "agente", nombre: "Cápsula Tipo Agente", precio: 459000, incluye: ["Filmación del agente en el inmueble", "Fotografía inmobiliaria", "Subtítulos y grabación de audio", "1 video en formato reel", DU, DR, "Calidad 1080p"], formatos: ["v", "foto"] },
-  { id: "simple", nombre: "Fotografía Simple", precio: 320000, incluye: [FI, DR, "Edición"], formatos: ["foto"] },
-  { id: "ia", nombre: "Adicional + AI", precio: 300000, adicional: true, incluye: ["Animaciones especiales de construcción o loteamiento, para propiedades de alto valor comercial y proyección"], formatos: ["ia", "foto"] },
-];
 export const PRODUCCIONES = [
   { id: "p1", nombre: "Casa con patio", tipo: "Residencial", servicio: "Fotografía + video", lugar: "Villa Morra, Asunción", fotos: ["casa-patio", "casa-patio-2", "estar", "cocina", "dormitorio", "bano", "casa-noche"], linea: "La casa se entiende desde el patio: ahí empieza y termina el recorrido." },
   { id: "p2", nombre: "Terraza al poniente", tipo: "Residencial", servicio: "Fotografía", lugar: "Carmelitas, Asunción", fotos: ["terraza-noche", "terraza", "estar-noche", "dormitorio-2"], linea: "Una sola hora de luz para contar por qué alguien viviría acá." },
@@ -49,11 +39,16 @@ export const PRODUCCIONES = [
   { id: "p4", nombre: "Planta abierta", tipo: "Comercial", servicio: "Fotografía", lugar: "Las Mercedes, Asunción", fotos: ["oficina", "edificio-2", "edificio-noche-2"], linea: "Mostrar el espacio libre sin que se vea vacío." },
   { id: "p5", nombre: "Vidriera doble", tipo: "Comercial", servicio: "Video", lugar: "Fernando de la Mora", fotos: ["local-noche", "local", "local-interior"], linea: "El local visto como lo ve quien pasa por la vereda." },
 ];
+// Notas de ejemplo: las reales se cargan en el ERP (Fotografía › Planes y página web › Noticias)
+export const NOTICIAS = [
+  { id: "n1", titulo: "Qué mirar en la primera visita a una casa", fecha: "2026-12-21", resumen: "Una lista corta para recorrerla sin olvidarte de nada.", fotos: ["casa-patio-2"], texto: "Andá de día y, si podés, volvé a otra hora. La luz y el ruido de la calle cambian mucho entre la mañana y la noche.\n\nAbrí canillas, probá los tomas y mirá los techos y las esquinas: las manchas de humedad suelen aparecer ahí primero.\n\nPreguntá qué gastos fijos tiene la propiedad y qué queda incluido en el precio. Anotalo en el momento, para poder comparar después." },
+  { id: "n2", titulo: "Antes de firmar un alquiler", fecha: "2026-12-14", resumen: "Los puntos que conviene dejar por escrito.", fotos: ["estar-3"], texto: "Leé el contrato completo antes de firmar y pedí que figuren el plazo, la fecha de pago, la garantía y quién se hace cargo de cada arreglo.\n\nSacá fotos de cada ambiente el día de la entrega. Sirven para acordar en qué estado se recibió la propiedad.\n\nSi algo no queda claro, consultá con un profesional antes de firmar." },
+  { id: "n3", titulo: "Cómo preparar tu propiedad para mostrarla", fecha: "2026-12-07", resumen: "Pequeños cambios que ayudan a que se vea mejor.", fotos: ["cocina-3"], texto: "Despejá las mesadas y guardá los objetos personales. Los ambientes se ven más amplios y es más fácil imaginarse viviendo ahí.\n\nAbrí las cortinas, prendé las luces y ventilá antes de cada visita.\n\nResolvé los arreglos chicos: una canilla que gotea o una lámpara quemada llaman más la atención de lo que parece." },
+];
 const GB = 1024 ** 3, MB = 1024 ** 2;
 export const INICIAL = {
-  v: 4, total: 20 * GB, favoritos: [], estadoProp: {}, destacadas: ["MH-101", "MH-109", "MH-103", "MH-107"],
+  v: 5, total: 20 * GB, favoritos: [], estadoProp: {}, destacadas: ["MH-101", "MH-109", "MH-103", "MH-107"],
   titular: ["Una propiedad.", "Otra perspectiva."],
-  planes: PLANES,
   solicitudes: [
     { id: "S-0003", cliente: "Cliente Demo", servicio: "Fotografía Simple", propiedad: "Departamento en Recoleta", direccion: "Recoleta, Asunción", fecha: "2027-01-14", franja: "Mañana", estado: 1 },
   ],

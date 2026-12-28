@@ -1,7 +1,7 @@
 import { INICIAL, GB, MB } from "./datos.js";
 const CLAVE = "muller-home-demo";
 export let S = cargar();
-function cargar() { try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d?.v === INICIAL.v) return d; if (d?.v === 3) return { ...structuredClone(INICIAL), favoritos: d.favoritos, solicitudes: d.solicitudes }; } catch {} return structuredClone(INICIAL); }
+function cargar() { try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d?.v === INICIAL.v) return d; if (d?.favoritos) return { ...structuredClone(INICIAL), favoritos: d.favoritos }; } catch {} return structuredClone(INICIAL); }
 export const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch {} };
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, m => "&#" + m.charCodeAt(0) + ";");
 export const $ = (q, e = document) => e.querySelector(q);

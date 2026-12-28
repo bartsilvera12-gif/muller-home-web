@@ -2,7 +2,7 @@
    GET  /api/publico/web → contenido y propiedades publicadas. POST → visita o contratación, que entra al CRM.
    Mientras en el ERP (Fotografía › Planes y página web) no se prenda "Mostrar los datos del ERP", quedan los de ejemplo.
    En localhost no se conecta, salvo que se pida: http://localhost:4327/?erp=http://localhost:3000 */
-import { PROPIEDADES, UBICACION, AGENTES, PRODUCCIONES } from "./datos.js";
+import { PROPIEDADES, UBICACION, AGENTES, PRODUCCIONES, NOTICIAS } from "./datos.js";
 import { S } from "./nucleo.js";
 import { registrarFoto } from "./escenas.js";
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -38,8 +38,9 @@ function aplicar(d) {
   for (const a of c.agentes || []) AGENTES[a.id] = { nombre: limpio(a.nombre), tipo: limpio(a.tipo), texto: limpio(a.texto) };
   reemplazar(PROPIEDADES, (d.propiedades || []).flatMap(propiedad));
   reemplazar(PRODUCCIONES, (c.producciones || []).map(p => ({ id: p.id, nombre: limpio(p.nombre), tipo: p.tipo, servicio: limpio(p.servicio), lugar: limpio(p.lugar), linea: limpio(p.linea), video: enlace(p.video_url), fotos: fotos(p.fotos || [], limpio(p.nombre)) })).filter(p => p.fotos.length));
-  // Estos sí pasan por esc() al dibujarse
-  if (c.titular) S.titular = c.titular; if (c.planes?.length) S.planes = c.planes;
+  reemplazar(NOTICIAS, (c.noticias || []).map(n => ({ id: limpio(n.id), titulo: limpio(n.titulo), fecha: limpio(n.fecha), resumen: limpio(n.resumen), texto: limpio(n.texto), fotos: fotos(n.fotos || [], limpio(n.titulo)) })));
+  // Este sí pasa por esc() al dibujarse
+  if (c.titular) S.titular = c.titular;
   S.destacadas = PROPIEDADES.filter(p => p.destacada).map(p => p.id);
   return true;
 }
