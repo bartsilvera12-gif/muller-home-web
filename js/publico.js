@@ -1,5 +1,5 @@
-import { animar } from "./entrada.js"; import { mapa, montarMapa } from "./mapa.js";
-import { S, guardar, esc, $, $$, gs, precio, fecha, ojo, ico, toast, modal } from "./nucleo.js";
+import { animar } from "./entrada.js"; import { conectarZona, mapa, montarMapa } from "./mapa.js";
+import { S, guardar, esc, $, $$, COT, enUsd, hace, gs, precio, fecha, ojo, ico, toast, modal } from "./nucleo.js";
 import { PROPIEDADES, AGENTES, CARACTERISTICAS, OPS, SERVICIOS, PRODUCCIONES, NOTICIAS, UBICACION } from "./datos.js";
 import { fotoPortada, foto, NOMBRES } from "./escenas.js";
 import { ERP, enviarErp } from "./erp.js";
@@ -9,22 +9,30 @@ export const publicadas = () => PROPIEDADES.filter(p => S.estadoProp[p.id] !== "
    contratación) se dibuja solo dentro del portal, con la sesión iniciada: ver js/portal.js. */
 const NAV = [["propiedades?op=venta", "Comprar"], ["propiedades?op=alquiler", "Alquilar"], ["propiedades", "Inmuebles"], ["inmobiliarias", "Inmobiliarias"], ["noticias", "Noticias"]];
 export const SESION = "muller-home-portal";
-const conSesion = () => { try { return !!localStorage.getItem(SESION); } catch { return false; } };
-const actual = (h, ruta) => { const op = { venta: "?op=venta", alquiler: "?op=alquiler" }[F.op] || ""; return h === (ruta === "propiedades" ? "propiedades" + op : { propiedad: "propiedades", noticia: "noticias" }[ruta] ?? ruta); };
+export const conSesion = () => { try { return !!localStorage.getItem(SESION); } catch { return false; } };
+const actual = (h, ruta) => { const op = { venta: "?op=venta", alquiler: "?op=alquiler" }[F.op] || ""; return h === (ruta === "propiedades" ? "propiedades" + op : { propiedad: "propiedades", noticia: "noticias", inmobiliaria: "inmobiliarias" }[ruta] ?? ruta); };
 const marcarNav = () => $$("#nav a").forEach(a => actual(a.hash.slice(2), "propiedades") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+// Las del listado, primero las que más publican. No entran los dueños, los agentes de una inmobiliaria ni las que Muller Home no marcó como asociadas
+const socios = () => Object.entries(AGENTES).filter(([, a]) => !a.particular && !a.inmo && !a.suelta).sort((x, y) => publicadasDe(y[0]) - publicadasDe(x[0]));
+const equipo = k => Object.entries(AGENTES).filter(([, a]) => a.inmo === k);
+const esSuya = (p, k) => p.agente === k || !!k && AGENTES[p.agente]?.inmo === k;
+// Una propiedad en venta y alquiler sale dos veces en el catálogo, pero es una publicación
+const publicadasDe = k => new Set(publicadas().filter(p => esSuya(p, k)).map(p => p.id.replace(/-[AN]$/, ""))).size;
+const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const perfilDe = k => AGENTES[k].inmo ? `inmobiliaria/${AGENTES[k].inmo}?agente=${k}` : `inmobiliaria/${k}`;
 // Con el ERP conectado, una sección sin contenido no se muestra
-const hay = h => !ERP.conectado || !({ producciones: !PRODUCCIONES.length, inmobiliarias: !Object.keys(AGENTES).length, noticias: !NOTICIAS.length }[h]);
+const hay = h => !ERP.conectado || !({ producciones: !PRODUCCIONES.length, inmobiliarias: !socios().length, noticias: !NOTICIAS.length }[h]);
 export const franja = `<div class="franja" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
 export const obturador = (id, cls = "", alt = "") => `<div class="obt ${cls}"><div class="obt-foto">${foto(id, alt, "", false)}</div><img class="obt-cola" src="marca/cola.svg" alt=""></div>`;
 
 const PIE = [
   ["Propiedades", [["propiedades?op=venta", "Comprar"], ["propiedades?op=alquiler", "Alquilar"], ["propiedades?op=temporal", "Por noche"], ["propiedades?vista=mapa", "Ver en el mapa"], ["propiedades?favs=1", "Guardadas"]]],
-  ["Muller Home", [["", "Inicio"], ["inmobiliarias", "Inmobiliarias"], ["noticias", "Noticias"], ["acceso", "Acceso agentes"]]],
+  ["Muller Home", [["", "Inicio"], ["inmobiliarias", "Inmobiliarias"], ["noticias", "Noticias"], ["publicar", "Publicar una propiedad"], ["acceso", "Ingresar"]]],
 ];
 export const marco = (ruta, html) => `
 <header class="cab"><a class="placa" href="#/" aria-label="Muller Home, inicio"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a>
 <nav id="nav" aria-label="Principal">${NAV.filter(x => hay(x[0])).map(([h, t]) => `<a href="#/${h}" ${actual(h, ruta) ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
-<div class="cab-acc">${conSesion() ? `<a class="btn am" href="#/portal">Mi cuenta</a>` : `<a class="btn am" href="#/acceso">Acceso agentes</a>`}<button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header>
+<div class="cab-acc">${conSesion() ? `<a class="btn am" href="#/portal">Mi cuenta</a>` : `<a class="btn am" href="#/acceso">Ingresar</a>`}<button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header>
 <main id="contenido" tabindex="-1">${html}</main>
 <footer class="pie"><div class="ancho pie-g"><div class="pie-m"><a class="pie-l" href="#/" aria-label="Muller Home, inicio"><img src="marca/imagotipo-vertical.svg" alt="" width="260" height="170"></a><p>Propiedades en venta y alquiler en Paraguay.</p></div>
 ${PIE.map(([t, l]) => `<nav aria-label="${t}"><h3>${t}</h3>${l.filter(y => hay(y[0])).map(([h, x]) => `<a href="#/${h}">${x}</a>`).join("")}</nav>`).join("")}</div>
@@ -33,14 +41,19 @@ ${PIE.map(([t, l]) => `<nav aria-label="${t}"><h3>${t}</h3>${l.filter(y => hay(y
 const FORM = { h: `<i class="fm h">16:9</i>`, v: `<i class="fm v">9:16</i>`, ia: `<i class="fm ia">AI</i>`, crudo: `<svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 10h20v26H5zM14 10l3-6 19 9-10 21M10 17h10M10 23h10M10 29h10"/></svg>`, foto: `<svg viewBox="0 0 44 34" width="44" height="34"><path fill="currentColor" d="M4 7h9l4-6h11l4 6h8a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z"/><circle cx="22" cy="19" r="9.5" fill="none" stroke="var(--blanco)" stroke-width="2.6"/></svg>` };
 const NFORM = { h: "video horizontal", v: "video vertical", ia: "animación con AI", crudo: "material en crudo", foto: "fotografía" };
 export const formatos = p => `<div class="fms" role="img" aria-label="Incluye ${p.formatos.map(f => NFORM[f]).join(", ")}">${p.formatos.map(f => FORM[f]).join("<b>+</b>")}</div>`;
-// Los planes y precios no están en esta página: los trae el ERP recién cuando el agente inició sesión
+// Los planes y precios no están en esta página: los trae el ERP recién cuando el agente o la inmobiliaria inició sesión
 let PLANES = []; export const ponerPlanes = l => { PLANES = l; };
 export const paquetes = () => PLANES.filter(p => !p.adicional && p.clase !== "publicacion"), publicaciones = () => PLANES.filter(p => p.clase === "publicacion"); const extra = () => PLANES.find(p => p.adicional);
 const datos = p => [[p.dorm, "dorm."], [p.banos, p.banos > 1 ? "baños" : "baño"], p.m2 ? [p.m2, "m²"] : [p.terreno, "m² de terreno"]].filter(x => x[0]).map(([n, t]) => `<span><b>${n}</b> ${t}</span>`).join("");
 const fav = p => `<button class="fav" data-a="fav" data-id="${p.id}" aria-pressed="${S.favoritos.includes(p.id)}" aria-label="Guardar ${esc(p.titulo)}">${ico("guardar")}</button>`;
 const lugar = (p, ...mas) => [p.barrio, p.ciudad, ...mas].filter(Boolean).join(", ");
-export const tarjeta = (p, cls = "") => `<article class="prop ${cls}"><a href="#/propiedad/${p.id}"><div class="prop-img">${foto(p.fotos[0], p.titulo)}${p.video ? `<span class="con-video">${ico("play", 14)} Video</span>` : ""}</div>
-<div class="prop-t"><span class="op">${ojo("ch")}${OPS[p.op]} · ${p.tipo}</span><strong class="precio">${precio(p).replace(/ \/ (\S+)$/, " <small>/ $1</small>")}</strong><h3>${esc(p.titulo)}</h3><p>${lugar(p)}</p><p class="dat">${datos(p)}</p></div></a>${fav(p)}</article>`;
+const estado = p => `<span class="estado ${p.estado}">${p.estado === "reservada" ? "Reservada" : "Disponible"}</span>`;
+const equivale = p => enUsd(p) ? `<span class="usd">≈ ${enUsd(p)}</span>` : "";
+const mini = p => `<a class="mini" href="#/propiedad/${p.id}">${foto(p.fotos[0], "", "", true, "110px")}<span><strong>${precio(p)}</strong>${equivale(p)}<b>${esc(p.titulo)}</b><small>${[p.tipo, lugar(p)].join(" en ")}${p.estado === "reservada" ? ". Reservada" : ""}</small></span></a>`;
+conectarZona((ps, sin) => { const z = $("#zona"); if (z) z.innerHTML = zona(ps, sin); }, ps => { $(".mapa-r")?.remove(); $(".v-mapa .mapa")?.insertAdjacentHTML("beforeend", `<div class="mapa-r" role="group" aria-label="Propiedades en este punto"><button class="fav" data-a="cerrarzona" aria-label="Cerrar">${ico("x")}</button>${ps.map(mini).join("")}</div>`); });
+const zona = (ps, sin = 0) => `<p class="zona-n" aria-live="polite"><strong>${ps.length}</strong> ${ps.length === 1 ? "propiedad" : "propiedades"} en esta zona<small>Se actualiza al mover el mapa${sin ? `. ${sin} sin ubicación no ${sin === 1 ? "aparece" : "aparecen"}` : ""}</small></p>${ps.length ? ps.map(mini).join("") : "<p>Alejá o mové el mapa para ver propiedades.</p>"}`;
+export const tarjeta = (p, cls = "") => `<article class="prop ${cls}"><a href="#/propiedad/${p.id}"><div class="prop-img">${foto(p.fotos[0], p.titulo)}${p.video ? `<span class="con-video">${ico("play", 14)} Video</span>` : ""}${estado(p)}</div>
+<div class="prop-t"><span class="op">${ojo("ch")}${OPS[p.op]} · ${p.tipo}${p.desde ? `<time datetime="${p.desde}">${hace(p.desde)}</time>` : ""}</span><strong class="precio">${precio(p).replace(/ \/ (\S+)$/, " <small>/ $1</small>")}${equivale(p)}</strong><h3>${esc(p.titulo)}</h3><p>${lugar(p)}</p><p class="dat">${datos(p)}</p></div></a>${fav(p)}</article>`;
 
 const VERBOS = { "": "Todas", venta: "Comprar", alquiler: "Alquilar", temporal: "Por noche" };
 const buscador = (f = {}) => `<form class="busca" data-f="buscar" role="search"><fieldset class="ops"><legend class="vh">Operación</legend>${Object.keys(OPS).map(k => `<label><input type="radio" name="op" value="${k}" ${(f.op || "venta") === k ? "checked" : ""}><span>${ojo()}${VERBOS[k]}</span></label>`).join("")}</fieldset>
@@ -50,13 +63,28 @@ const buscador = (f = {}) => `<form class="busca" data-f="buscar" role="search">
 
 export function inicio() {
   const pub = publicadas(), dest = [...S.destacadas.map(i => pub.find(p => p.id === i)).filter(Boolean), ...pub].filter((p, i, a) => a.indexOf(p) === i).slice(0, 4), [a, ...resto] = dest;
+  const nuevas = [...pub].sort((x, y) => (y.desde || "").localeCompare(x.desde || "")).filter(p => !dest.includes(p)).slice(0, 3);
   return `<section class="hero"><div class="hero-f">${fotoPortada("casa-patio")}</div><div class="hero-t"><h1><span>${esc(S.titular[0])}</span><span>${esc(S.titular[1])}</span></h1><p>Propiedades en venta y alquiler en Paraguay.</p><div class="fila"><a class="btn vi" href="#/propiedades?op=venta">Comprar</a><a class="btn li" href="#/propiedades?op=alquiler">Alquilar ${ico("flecha")}</a></div></div><div class="hero-sel" role="group" aria-label="Cambiar la escena">${["casa-patio", "casa-noche", "quinta", "terraza-noche"].map((id, i) => `<button data-a="escena" data-id="${id}" aria-pressed="${!i}" aria-label="${NOMBRES[id]}">${ojo()}</button>`).join("")}</div></section>
 <div class="banda"><div class="ancho"><h2>¿Buscás una propiedad?</h2>${buscador()}</div></div>
 ${a ? `<section class="ancho sec"><div class="tit"><h2>Propiedades destacadas</h2><a class="enl" href="#/propiedades">Ver las ${pub.length} ${ico("flecha")}</a></div><div class="dest">${tarjeta(a, "grande")}<div class="dest-l">${resto.map(p => tarjeta(p, "lista")).join("")}</div></div></section>` : ""}
+${pub.length ? `<section class="explora"><div class="ancho sec" id="explora">${explorar()}</div></section>` : ""}
+${nuevas.length ? `<section class="ancho sec"><div class="tit"><h2>Recién publicadas</h2></div><div class="grilla tres">${nuevas.map(p => tarjeta(p)).join("")}</div></section>` : ""}
 ${NOTICIAS.length ? `<section class="ancho sec"><div class="tit"><h2>Noticias</h2><a class="enl" href="#/noticias">Ver todas ${ico("flecha")}</a></div><div class="grilla tres">${NOTICIAS.slice(0, 3).map(noticiaT).join("")}</div></section>` : ""}
-${Object.keys(AGENTES).length ? `<section class="ancho sec"><div class="tit"><h2>Inmobiliarias asociadas</h2><a class="enl" href="#/inmobiliarias">Ver todas ${ico("flecha")}</a></div><div class="grilla tres">${Object.entries(AGENTES).slice(0, 6).map(([k, a]) => `<a class="inmo" href="#/propiedades?agente=${k}"><small>${a.tipo}</small><strong>${a.nombre}</strong><span>${cartera(k)}</span></a>`).join("")}</div></section>` : ""}`;
+${socios().length ? `<section class="ancho sec"><div class="tit"><h2>Inmobiliarias asociadas</h2><a class="enl" href="#/inmobiliarias">Ver todas ${ico("flecha")}</a></div><div class="grilla tres">${socios().slice(0, 6).map(([k, a]) => `<a class="inmo" href="#/inmobiliaria/${k}"><small>${a.tipo}</small><strong>${a.nombre}</strong><span>${cartera(k)}</span></a>`).join("")}</div></section>` : ""}`;
 }
-const cartera = k => { const n = filtrar({ ...vacio, agente: k }).length; return `${n} ${n === 1 ? "propiedad" : "propiedades"}`; };
+// Explorar por ciudad y tipo: solo lo que tiene propiedades, con su cantidad
+let E = { op: "venta", ciudad: "" };
+const cuenta = (l, k) => Object.entries(l.reduce((a, p) => p[k] ? { ...a, [p[k]]: (a[p[k]] || 0) + 1 } : a, {})).sort((a, b) => b[1] - a[1]);
+function explorar() {
+  const pub = publicadas(), ops = Object.keys(OPS).filter(o => pub.some(p => p.op === o)); if (!ops.includes(E.op)) E.op = ops[0];
+  const l = pub.filter(p => p.op === E.op), ciudades = cuenta(l, "ciudad").slice(0, 10); if (!ciudades.some(c => c[0] === E.ciudad)) E.ciudad = ciudades[0]?.[0] || "";
+  const en = l.filter(p => !E.ciudad || p.ciudad === E.ciudad), ir = x => "#/propiedades?" + esc(new URLSearchParams({ op: E.op, ...(E.ciudad && { ciudad: E.ciudad }), ...x }));
+  return `<div class="tit"><h2>Explorá por ciudad y tipo</h2><div class="seg" role="group" aria-label="Operación">${ops.map(o => `<button data-a="explora" data-k="op" data-id="${o}" aria-pressed="${o === E.op}">${VERBOS[o]}</button>`).join("")}</div></div>
+<div class="exp-g"><div class="exp-c" role="group" aria-label="Ciudad">${ciudades.map(([c, n]) => `<button data-a="explora" data-k="ciudad" data-id="${c}" aria-pressed="${c === E.ciudad}">${c}<b>${n}</b></button>`).join("")}</div>
+<div class="exp-t">${cuenta(en, "tipo").map(([t, n]) => `<a href="${ir({ tipo: t })}">${t}<b>${n}</b></a>`).join("")}<a class="todo" href="${ir({})}">Ver todo${E.ciudad ? " en " + E.ciudad : ""} ${ico("flecha")}</a></div></div>`;
+}
+export const explora = (k, v) => { E[k] = v; $("#explora").innerHTML = explorar(); $(`#explora [data-k=${k}][aria-pressed=true]`)?.focus(); };
+const cartera = k => [equipo(k).length && cuantos(equipo(k).length, "agente", "agentes"), cuantos(publicadasDe(k), "publicación", "publicaciones")].filter(Boolean).join(" · ");
 const noticiaT = n => `<a class="produ" href="#/noticia/${n.id}"><div class="produ-i">${foto(n.fotos[0] || "edificio", "")}</div><h3>${n.titulo}</h3><p>${fecha(n.fecha)}${n.resumen ? ". " + n.resumen : ""}</p></a>`;
 const produccionT = p => `<a class="produ" href="#/portal/producciones/${p.id}"><div class="produ-i">${foto(p.fotos[0], p.nombre)}</div><h3>${p.nombre}</h3><p>${[p.servicio, p.lugar].filter(Boolean).join(" · ")}</p></a>`;
 
@@ -64,12 +92,12 @@ const produccionT = p => `<a class="produ" href="#/portal/producciones/${p.id}">
 let F = {}; const vacio = { op: "", tipo: "", ciudad: "", q: "", dep: "", min: "", max: "", dorm: 0, banos: 0, m2min: "", m2max: "", car: [], video: false, orden: "rec", vista: "lista", agente: "", favs: false };
 export const filtrar = (f, lista = publicadas()) => {
   const n = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), sup = p => p.m2 || p.terreno;
-  const out = lista.filter(p => (!f.op || p.op === f.op) && (!f.tipo || p.tipo === f.tipo) && (!f.ciudad || p.ciudad === f.ciudad) && (!f.dep || p.dep === f.dep) && (!f.agente || p.agente === f.agente) && (!f.q || n([p.titulo, p.barrio, p.ciudad, p.id].join(" ")).includes(n(f.q.trim()))) && (!f.min || p.precio >= +f.min) && (!f.max || p.precio <= +f.max) && p.dorm >= f.dorm && p.banos >= f.banos && (!f.m2min || sup(p) >= +f.m2min) && (!f.m2max || sup(p) <= +f.m2max) && f.car.every(c => p.car.includes(c)) && (!f.video || p.video) && (!f.favs || S.favoritos.includes(p.id)));
+  const out = lista.filter(p => (!f.op || p.op === f.op) && (!f.tipo || p.tipo === f.tipo) && (!f.ciudad || p.ciudad === f.ciudad) && (!f.dep || p.dep === f.dep) && (!f.agente || esSuya(p, f.agente)) && (!f.q || n([p.titulo, p.barrio, p.ciudad, p.id].join(" ")).includes(n(f.q.trim()))) && (!f.min || p.precio >= +f.min) && (!f.max || p.precio <= +f.max) && p.dorm >= f.dorm && p.banos >= f.banos && (!f.m2min || sup(p) >= +f.m2min) && (!f.m2max || sup(p) <= +f.m2max) && f.car.every(c => p.car.includes(c)) && (!f.video || p.video) && (!f.favs || S.favoritos.includes(p.id)));
   const o = { menor: (a, b) => a.precio - b.precio, mayor: (a, b) => b.precio - a.precio, sup: (a, b) => sup(b) - sup(a) }[f.orden];
   return o ? out.sort(o) : out;
 };
 const resultados = () => { const r = filtrar(F); return `<div class="barra"><p aria-live="polite"><strong>${r.length}</strong> ${r.length === 1 ? "propiedad" : "propiedades"}${AGENTES[F.agente] ? ` de ${AGENTES[F.agente].nombre}` : ""}${r.length && puestos() ? ` <button class="enl" data-a="limpiar">Limpiar filtros</button>` : ""}</p><div class="fila"><label class="en-linea">Ordenar <select data-fil="orden">${[["rec", "Más recientes"], ["menor", "Menor precio"], ["mayor", "Mayor precio"], ["sup", "Mayor superficie"]].map(([k, t]) => `<option value="${k}" ${F.orden === k ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="seg" role="group" aria-label="Vista">${[["lista", "Lista"], ["mapa", "Mapa"]].map(([k, t]) => `<button data-a="vista" data-id="${k}" aria-pressed="${F.vista === k}">${t}</button>`).join("")}</div></div></div>
-${r.length ? `<div class="res v-${F.vista}">${F.vista !== "mapa" ? `<div class="grilla">${r.map(p => tarjeta(p)).join("")}</div>` : ""}${F.vista !== "lista" ? mapa(r) : ""}</div>` : `<div class="nada"><img src="marca/ojos.svg" alt="" width="120">${ERP.fallo ? "<h2>No pudimos cargar las propiedades</h2><p>Recargá la página en unos minutos.</p>" : !PROPIEDADES.length ? "<h2>Todavía no hay propiedades publicadas</h2><p>Volvé pronto o consultanos por una en particular.</p>" : `<h2>No hay propiedades con esos filtros</h2><p>Probá ampliar el precio o quitar alguna característica.</p><button class="btn vi" data-a="limpiar">Limpiar filtros</button>`}</div>`}`; };
+${r.length ? `<div class="res v-${F.vista}">${F.vista !== "mapa" ? `<div class="grilla">${r.map(p => tarjeta(p)).join("")}</div>` : ""}${F.vista !== "lista" ? `<div class="zona" id="zona">${zona(r)}</div><div class="mapa-m">${mapa(r)}<button class="btn bl cerca" data-a="cerca">${ico("lugar")} Cerca de mí</button></div>` : `<button class="btn am flota" data-a="vista" data-id="mapa" data-subir="1">${ico("mapa")} Ver en mapa</button>`}</div>` : `<div class="nada"><img src="marca/ojos.svg" alt="" width="120">${ERP.fallo ? "<h2>No pudimos cargar las propiedades</h2><p>Recargá la página en unos minutos.</p>" : !PROPIEDADES.length ? "<h2>Todavía no hay propiedades publicadas</h2><p>Volvé pronto o consultanos por una en particular.</p>" : `<h2>No hay propiedades con esos filtros</h2><p>Probá ampliar el precio o quitar alguna característica.</p><button class="btn vi" data-a="limpiar">Limpiar filtros</button>`}</div>`}`; };
 export function propiedades(q) {
   F = { ...vacio, ...Object.fromEntries(q), dorm: +q.get("dorm") || 0, banos: +q.get("banos") || 0, min: digitos(q.get("min")), max: digitos(q.get("max")), car: q.getAll("car"), video: q.has("video"), favs: q.has("favs") }; if (F.vista !== "mapa") F.vista = "lista";
   const num = (n, t) => `<fieldset><legend>${t}</legend><div class="chips">${[0, 1, 2, 3, 4].map(i => `<label><input type="radio" name="${n}" value="${i}" ${F[n] == i ? "checked" : ""}><span>${i ? i + "+" : "Todos"}</span></label>`).join("")}</div></fieldset>`;
@@ -98,7 +126,8 @@ export const contar = () => {
 export const pintar = () => { const e = $("#res"); if (e) { direccion(); marcarNav(); contar(); e.innerHTML = resultados(); montarMapa(); } };
 export const cerrarDes = fuera => $$(".des[open]").forEach(d => { if (!fuera || !d.contains(fuera)) d.open = false; });
 export const abrirMas = si => { const m = $("#mas"), b = $(".mas-b"); if (!m) return; m.hidden = !si; b.setAttribute("aria-expanded", si); };
-const digitos = t => String(t || "").replace(/\D/g, ""), miles = t => digitos(t).replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+$)/g, ".");
+export const digitos = t => String(t || "").replace(/\D/g, "");
+export const miles = t => digitos(t).replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+$)/g, ".");
 export const escribirPrecio = i => { const n = digitos(i.value.slice(0, i.selectionStart)).length; i.value = miles(i.value); let k = 0, c = 0; while (c < n && k < i.value.length) if (/\d/.test(i.value[k++])) c++; i.setSelectionRange(k, k); };
 export function leerFiltros() {
   const d = new FormData($("[data-f=filtros]"));
@@ -111,13 +140,23 @@ export function propiedad(id) {
   const p = publicadas().find(x => x.id === id); if (!p) return noHay("Esta propiedad ya no está publicada", "propiedades", "Ver propiedades");
   const ag = AGENTES[p.agente], f = p.fotos, sim = publicadas().filter(x => x.id !== id && (x.op === p.op || x.tipo === p.tipo)).slice(0, 3);
   const dl = [["Dormitorios", p.dorm], ["Baños", p.banos], ["Construidos", p.m2 && p.m2 + " m²"], ["Terreno", p.terreno && p.terreno + " m²"], ["Cocheras", p.coch], ["Código", p.id]].filter(x => x[1]);
-  const wa = `https://wa.me/${ERP.whatsapp}?text=` + encodeURIComponent(`Hola, me interesa la propiedad ${p.id}: ${p.titulo}.`);
+  const wa = `https://wa.me/${ag?.tel || ERP.whatsapp}?text=` + encodeURIComponent(`Hola, me interesa la propiedad ${p.id}: ${p.titulo}.`);
   return `<div class="ancho migas"><a href="#/propiedades?op=${p.op}">${ico("atras", 16)} ${OPS[p.op]}</a><span>${[p.ciudad, p.barrio].filter(Boolean).join(", ")}</span></div>
 <section class="ancho gal g${Math.min(f.length, 4)}">${f.slice(0, 4).map((x, i) => `<button data-a="visor" data-l="${f.join()}" data-i="${i}" aria-label="Ampliar: ${NOMBRES[x]}">${foto(x, undefined, "", false, i ? "(max-width: 960px) 50vw, 25vw" : "(max-width: 960px) 100vw, 50vw")}</button>`).join("")}<div class="gal-b"><button class="btn bl" data-a="visor" data-l="${f.join()}" data-i="0">Ver ${f.length === 1 ? "la foto" : `las ${f.length} fotos`}</button>${typeof p.video === "string" && p.video ? enlaceVideo(p.video, "Ver video") : p.video ? `<button class="btn am" data-a="video" data-l="${f.join()}" data-t="${esc(p.titulo)}">${ico("play")} Ver video</button>` : ""}</div></section>
-<div class="ancho ficha"><div><span class="op">${ojo("ch")}${OPS[p.op]} · ${p.tipo}</span><h1>${esc(p.titulo)}</h1><p class="lugar">${lugar(p, p.dep)}</p><dl class="datos">${dl.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl><p class="txt">${p.desc}</p>${p.car.length ? `<h2>Características</h2><ul class="car">${p.car.map(c => `<li>${ojo("ch")}${c}</li>`).join("")}</ul>` : ""}${UBICACION[p.id] ? `<h2>Ubicación</h2>${mapa([p])}` : ""}</div>
-<aside><div class="panel-p"><strong class="gran">${precio(p)}</strong><button class="btn am" data-a="visita" data-id="${p.id}">Solicitar visita</button><a class="btn bl" href="${wa}" target="_blank" rel="noopener">Consultar por WhatsApp</a><div class="fila par"><button class="btn tr" data-a="compartir">Compartir</button><button class="btn tr" data-a="fav" data-id="${p.id}" aria-pressed="${S.favoritos.includes(p.id)}">${S.favoritos.includes(p.id) ? "Guardada" : "Guardar"}</button></div>${ag ? `<a class="agente" href="#/propiedades?agente=${p.agente}"><small>${ag.tipo}</small>${ag.nombre}</a>` : ""}</div></aside></div>
+<div class="ancho ficha"><div><div class="ficha-e"><span class="op">${ojo("ch")}${OPS[p.op]} · ${p.tipo}</span>${estado(p)}${p.desde ? `<span>Publicada: ${hace(p.desde).toLowerCase()}</span>` : ""}</div><h1>${esc(p.titulo)}</h1><p class="lugar">${lugar(p, p.dep)}</p><dl class="datos">${dl.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl><p class="txt">${p.desc}</p>${p.car.length ? `<h2>Características</h2><ul class="car">${p.car.map(c => `<li>${ojo("ch")}${c}</li>`).join("")}</ul>` : ""}${UBICACION[p.id] ? `<h2>Ubicación</h2>${mapa([p])}` : ""}</div>
+<aside><div class="panel-p"><strong class="gran">${precio(p)}${equivale(p)}</strong>${ag?.particular ? `<p class="agente"><small>${ag.tipo}</small>${ag.nombre}</p>` : ag ? `<a class="agente" href="#/${perfilDe(p.agente)}"><small>${ag.inmo ? `Agente de ${AGENTES[ag.inmo].nombre}` : ag.tipo}</small>${ag.nombre}</a>` : ""}<button class="btn am" data-a="visita" data-id="${p.id}">Solicitar visita</button><a class="btn bl" href="${wa}" target="_blank" rel="noopener">Consultar por WhatsApp</a>${ag?.tel ? `<a class="btn tr" href="tel:+${ag.tel}">Llamar al +${ag.tel}</a>` : ""}<div class="fila par"><button class="btn tr" data-a="compartir">Compartir</button><button class="btn tr" data-a="fav" data-id="${p.id}" aria-pressed="${S.favoritos.includes(p.id)}">${S.favoritos.includes(p.id) ? "Guardada" : "Guardar"}</button></div></div>${p.op === "venta" ? calculadora(p) : ""}</aside></div>
 ${sim.length ? `<section class="ancho sec"><div class="tit"><h2>Propiedades similares</h2></div><div class="grilla tres">${sim.map(x => tarjeta(x)).join("")}</div></section>` : ""}`;
 }
+// Cuota fija (sistema francés). Todo se calcula en el navegador: no se guarda ni se envía
+const calculadora = p => `<form class="calc" data-f="calc" data-valor="${p.precio}"><h2>Calculá tu cuota</h2><label>Entrega inicial en guaraníes<input name="entrega" data-precio inputmode="numeric" autocomplete="off" value="${miles(Math.round(p.precio * .2))}"></label>
+<div class="dos"><label>Plazo en años<input name="anios" type="number" min="1" max="40" value="20"></label><label>Interés anual %<input name="tasa" type="number" min="0" max="60" step="0.1" value="10"></label></div>
+<label>Ingreso mensual familiar, opcional<input name="ingreso" data-precio inputmode="numeric" autocomplete="off"></label><output aria-live="polite">${cuota(p.precio, Math.round(p.precio * .2), 20, 10, 0)}</output><small>Cálculo orientativo. El interés es un ejemplo: consultá el de tu banco.</small></form>`;
+function cuota(valor, entrega, anios, tasa, ingreso) {
+  const m = valor - entrega, n = anios * 12, r = tasa / 1200; if (m <= 0) return "<p>Con esa entrega no necesitás financiar.</p>"; if (!(anios >= 1 && anios <= 40) || !(tasa >= 0 && tasa <= 60)) return "<p>Revisá el plazo y el interés.</p>";
+  const c = r ? m * r / (1 - (1 + r) ** -n) : m / n;
+  return `<p>Cuota por mes<strong>${gs(c)}</strong>${COT.dolar ? `<span class="usd">≈ USD ${Math.round(c / COT.dolar).toLocaleString("es-PY")}</span>` : ""}</p><p>Financiás ${gs(m)}${ingreso ? `. La cuota es el ${Math.round(c / ingreso * 100)}% de tu ingreso` : ""}.</p>`;
+}
+export const calcular = f => { const v = k => Number(digitos(f.elements[k].value)); $("output", f).innerHTML = cuota(+f.dataset.valor, v("entrega"), +f.elements.anios.value, f.elements.tasa.value === "" ? NaN : +f.elements.tasa.value, v("ingreso")); };
 const enlaceVideo = (u, t) => `<a class="btn am" href="${u}" target="_blank" rel="noopener">${ico("play")} ${t}</a>`;
 export const noHay = (t, r, b) => `<div class="ancho nada"><img src="marca/ojos.svg" alt="" width="120"><h1>${t}</h1><a class="btn vi" href="#/${r}">${b}</a></div>`;
 
@@ -128,7 +167,24 @@ export function noticia(id) {
   return `<article class="ancho nota-b"><a class="volver" href="#/noticias">${ico("atras", 16)} Noticias</a><h1>${n.titulo}</h1><p class="nota-f">${fecha(n.fecha)}</p>${n.fotos[0] ? foto(n.fotos[0], "", "", false) : ""}${n.texto.split(/\n\s*\n/).map(x => `<p>${x.trim().replace(/\n/g, "<br>")}</p>`).join("")}${n.fotos.slice(1).map(x => foto(x, "")).join("")}</article>
 ${otras.length ? `<section class="ancho sec"><div class="tit"><h2>Más noticias</h2></div><div class="grilla tres">${otras.map(noticiaT).join("")}</div></section>` : ""}`;
 }
-export const inmobiliarias = () => `<section class="ancho encab"><h1>Inmobiliarias asociadas</h1><p>Conocé la cartera de cada inmobiliaria y agente.</p></section><section class="ancho agentes">${Object.entries(AGENTES).map(([k, a]) => { const c = filtrar({ ...vacio, agente: k }); return `<article><div><small>${a.tipo}</small><h2>${a.nombre}</h2><p>${a.texto}</p><a class="btn vi" href="#/propiedades?agente=${k}">Ver ${c.length} propiedades</a></div><div class="ag-f">${c.slice(0, 3).map(p => `<a href="#/propiedad/${p.id}" aria-label="${esc(p.titulo)}">${foto(p.fotos[0], "")}</a>`).join("")}</div></article>`; }).join("")}</section><section class="ancho sec"><p>¿Sos agente o tenés una inmobiliaria? <a class="enl" href="#/cuenta">Creá tu cuenta</a></p></section>`;
+const ORDEN = { venta: "En venta", alquiler: "En alquiler", temporal: "Por noche" };
+const porOperacion = l => Object.entries(ORDEN).map(([k, t]) => [t, l.filter(p => p.op === k)]).filter(x => x[1].length);
+const logo = a => a.logo ? `<span class="logo">${foto(a.logo, "", "", true, "120px")}</span>` : "";
+const socio = ([k, a]) => { const l = publicadas().filter(p => esSuya(p, k)); return `<article><div>${logo(a)}<small>${a.tipo}</small><h3><a href="#/inmobiliaria/${k}">${a.nombre}</a></h3><p class="cifras">${cartera(k)}</p>${a.texto ? `<p>${a.texto}</p>` : ""}${l.length ? `<p class="nota">${porOperacion(l).map(([t, x]) => `${t}: ${x.length}`).join(". ")}</p>` : ""}<a class="btn vi" href="#/inmobiliaria/${k}">Ver perfil</a></div><div class="ag-f">${l.slice(0, 3).map(p => `<a href="#/propiedad/${p.id}" aria-label="${esc(p.titulo)}">${foto(p.fotos[0], "")}</a>`).join("")}</div></article>`; };
+export function inmobiliarias() {
+  const l = socios(), solos = l.filter(x => x[1].tipo === "Agente independiente"), casas = l.filter(x => !solos.includes(x));
+  const grupo = (t, g) => g.length ? `<section class="ancho agentes"><h2>${t}</h2>${g.map(socio).join("")}</section>` : "";
+  return `<section class="ancho encab"><h1>Inmobiliarias asociadas</h1><p>${casas.length ? cuantos(casas.length, "inmobiliaria", "inmobiliarias") + " con su equipo y sus publicaciones." : "Agentes que publican en Muller Home."}</p></section>${grupo("Inmobiliarias", casas)}${grupo("Agentes independientes", solos)}<section class="ancho sec"><p>¿Sos agente o tenés una inmobiliaria? <a class="enl" href="#/cuenta">Creá tu cuenta</a></p></section>`;
+}
+/** Perfil: #/inmobiliaria/<id> y, para ver lo de una persona del equipo, ?agente=<id> */
+export function inmobiliaria(id, q) {
+  const a = AGENTES[id]; if (!a || a.particular || a.inmo) return noHay("No encontramos esa inmobiliaria", "inmobiliarias", "Ver inmobiliarias");
+  const eq = equipo(id), ag = eq.find(x => x[0] === q.get("agente")), l = publicadas().filter(p => esSuya(p, ag ? ag[0] : id));
+  const wa = a.tel ? `https://wa.me/${a.tel}?text=` + encodeURIComponent("Hola, vi sus propiedades en Muller Home.") : "";
+  return `<section class="ancho encab perfil"><div><a class="volver" href="#/inmobiliarias">${ico("atras", 16)} Inmobiliarias</a><div class="perfil-n">${logo(a)}<div><small>${a.tipo}</small><h1>${a.nombre}</h1></div></div><p class="cifras">${cartera(id)}</p>${a.texto ? `<p>${a.texto}</p>` : ""}</div>${a.tel ? `<div class="fila"><a class="btn am" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="btn li" href="tel:+${a.tel}">Llamar</a></div>` : ""}</section>
+${eq.length ? `<section class="ancho"><h2>Equipo</h2><ul class="equipo">${[[id, { nombre: "Todas las publicaciones" }], ...eq].map(([k, x]) => `<li><a href="#/inmobiliaria/${id}${k === id ? "" : "?agente=" + k}" ${(ag ? ag[0] : id) === k ? 'aria-current="true"' : ""}><b>${x.nombre}</b><span>${cuantos(publicadasDe(k), "publicación", "publicaciones")}</span></a></li>`).join("")}</ul></section>` : ""}
+${porOperacion(l).map(([t, x]) => `<section class="ancho sec-p"><h2>${t} <span>${x.length}</span></h2><div class="grilla tres">${x.map(p => tarjeta(p)).join("")}</div></section>`).join("") || `<section class="ancho sec-p"><p>${ag ? `${ag[1].nombre} todavía no tiene publicaciones.` : "Todavía no tiene publicaciones."}</p></section>`}`;
+}
 
 /* ---------- Producciones (solo en el portal) ---------- */
 export const producciones = q => { const f = q.get("tipo") || ""; return `<section class="ancho encab"><h1>Cada espacio tiene algo que contar</h1><div class="chips">${["", "Residencial", "Comercial", "Fotografía", "Video"].map(t => `<a href="#/portal/producciones${t ? "?tipo=" + t : ""}" ${f === t ? 'aria-current="true"' : ""}>${t || "Todas"}</a>`).join("")}</div></section><section class="ancho mosaico">${PRODUCCIONES.filter(p => !f || p.tipo === f || p.servicio.toLowerCase().includes(f.toLowerCase())).map(produccionT).join("")}</section>${cierre}`; };
@@ -198,8 +254,21 @@ export async function enviarVisita(f) {
 }
 
 const entradaPortal = (titulo, form, pie) => `<main class="acc" id="contenido" tabindex="-1"><div class="acc-v">${obturador("casa-noche")}</div><div class="acc-f"><a href="#/"><img src="marca/imagotipo-vertical.svg" alt="Muller Home, inicio" width="210" height="137"></a><h1>${titulo}</h1>${form}${pie}</div></main>`;
-export const acceso = () => entradaPortal("Acceso para agentes e inmobiliarias", `<form data-f="acceso"><label>Correo electrónico<input type="email" name="u" autocomplete="username" required></label><label>Contraseña<input type="password" name="c" autocomplete="current-password" required></label><p role="alert" class="acc-e"></p><button class="btn am">Ingresar</button></form>`, `<p>¿Todavía no tenés cuenta? <a class="enl" href="#/cuenta">Crear cuenta gratis</a></p><p class="nota">Si perdiste la contraseña, escribinos y te damos una nueva.</p>`);
-export const cuentaNueva = () => entradaPortal("Creá tu cuenta gratis", `<form data-f="cuenta"><label>Nombre o agencia<input name="nombre" autocomplete="name" minlength="2" maxlength="120" required></label><label>Correo electrónico<input type="email" name="email" autocomplete="username" maxlength="160" required></label><label>Teléfono<input type="tel" name="telefono" autocomplete="tel" minlength="6" maxlength="30" required></label><label>Contraseña, de 8 caracteres o más<input type="password" name="clave" autocomplete="new-password" minlength="8" maxlength="200" required></label><p role="alert" class="acc-e"></p><button class="btn am">Crear cuenta</button></form>`, `<p>¿Ya tenés cuenta? <a class="enl" href="#/acceso">Ingresar</a></p><p class="nota">Para agentes e inmobiliarias. Con tu cuenta ves los planes de Muller Home y mandás tu solicitud.</p>`);
+export const acceso = () => entradaPortal("Ingresá a tu cuenta", `<form data-f="acceso"><label>Correo electrónico<input type="email" name="u" autocomplete="username" required></label><label>Contraseña<input type="password" name="c" autocomplete="current-password" required></label><p role="alert" class="acc-e"></p><button class="btn am">Ingresar</button></form>`, `<p>¿Todavía no tenés cuenta? <a class="enl" href="#/cuenta">Crear cuenta gratis</a></p><p class="nota">Si perdiste la contraseña, escribinos y te damos una nueva.</p>`);
+// Qué hace cada cuenta: [clave, título, para qué sirve, nombre del primer campo, aviso]
+const VISIBLE = "En las propiedades que publiques se ven tu nombre y tu teléfono.";
+const CUENTAS = [
+  ["busca", "Busco propiedad", "Guardás las que te gustan y las ves desde cualquier dispositivo.", "Nombre y apellido", ""],
+  ["dueno", "Dueño particular", "Publicás tu propiedad para venderla o alquilarla.", "Nombre y apellido", VISIBLE],
+  ["agente", "Agente independiente", "Publicás tu cartera y contratás producción para tus propiedades.", "Nombre y apellido", VISIBLE],
+  ["inmobiliaria", "Inmobiliaria", "Publicás la cartera de tu agencia y contratás producción.", "Nombre de la inmobiliaria", VISIBLE],
+];
+/** Primero qué es la persona y después sus datos: #/cuenta y #/cuenta/<tipo> */
+export function cuentaNueva(tipo) {
+  const c = CUENTAS.find(x => x[0] === tipo), ya = `<p>¿Ya tenés cuenta? <a class="enl" href="#/acceso">Ingresar</a></p>`;
+  if (!c) return entradaPortal("Creá tu cuenta", `<p>Es gratis. Primero contanos qué sos.</p><ul class="tipos">${CUENTAS.map(([k, t, d]) => `<li><a href="#/cuenta/${k}"><span><b>${t}</b><small>${d}</small></span>${ico("flecha")}</a></li>`).join("")}</ul>`, `<p>¿Trabajás para una inmobiliaria? Tu cuenta la crea tu inmobiliaria.</p>` + ya);
+  return entradaPortal(c[1], `<p>${c[2]} <a class="enl" href="#/cuenta">Cambiar tipo de cuenta</a></p><form data-f="cuenta" data-tipo="${c[0]}"><label>${c[3]}<input name="nombre" autocomplete="${c[0] === "inmobiliaria" ? "organization" : "name"}" minlength="2" maxlength="120" required></label><label>Correo electrónico<input type="email" name="email" autocomplete="username" maxlength="160" required></label><label>Teléfono<input type="tel" name="telefono" autocomplete="tel" minlength="6" maxlength="30" required></label><label>Contraseña, de 8 caracteres o más<input type="password" name="clave" autocomplete="new-password" minlength="8" maxlength="200" required></label>${c[4] ? `<p class="nota">${c[4]}</p>` : ""}<p role="alert" class="acc-e"></p><button class="btn am">Crear cuenta</button></form>`, ya);
+}
 
 /* ---------- Visor y video ---------- */
 let L = [], n = 0, reloj;

@@ -8,11 +8,20 @@ export const $ = (q, e = document) => e.querySelector(q);
 export const $$ = (q, e = document) => [...e.querySelectorAll(q)];
 export const gs = n => "Gs. " + Math.round(n).toLocaleString("es-PY");
 export const precio = p => gs(p.precio) + (p.op === "alquiler" ? " / mes" : p.op === "temporal" ? " / noche" : "");
+// Cotización cargada en el ERP. Sin ella no se muestran dólares
+export const COT = { dolar: 0 };
+export const enUsd = p => COT.dolar && p.precio >= COT.dolar ? "USD " + Math.round(p.precio / COT.dolar).toLocaleString("es-PY") : "";
+/** Precio para el mapa: Gs. 1.950M */
+export const corto = p => p.precio >= 1e6 ? "Gs. " + (p.precio / 1e6).toLocaleString("es-PY", { maximumFractionDigits: p.precio >= 1e8 ? 0 : 1 }) + "M" : gs(p.precio);
+export const hace = f => {
+  if (!f) return ""; const [a, m, d] = f.split("-"), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(a, m - 1, d)) / 864e5), mes = Math.floor(n / 30);
+  return n <= 0 ? "Hoy" : n === 1 ? "Ayer" : n < 30 ? `Hace ${n} días` : n < 365 ? `Hace ${mes} ${mes === 1 ? "mes" : "meses"}` : "Hace más de un año";
+};
 export const fecha = f => { if (!f) return "A definir"; const [a, m, d] = f.split("-"); return `${d}/${m}/${a}`; };
 export const peso = b => b >= GB ? (b / GB).toLocaleString("es-PY", { maximumFractionDigits: 1 }) + " GB" : b >= MB ? (b / MB).toLocaleString("es-PY", { maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
 // Componentes de marca del manual (pág. 4)
 export const ojo = (cls = "") => `<span class="ojo ${cls}" aria-hidden="true"></span>`;
-const I = { flecha: "M4 12h15M13 6l6 6-6 6", atras: "M20 12H5M11 6l-6 6 6 6", bajar: "M12 4v11M7 11l5 5 5-5M5 20h14", x: "M6 6l12 12M18 6L6 18", menu: "M3 7h18M3 12h18M3 17h18", play: "M8 5l11 7-11 7z", pausa: "M8 5v14M16 5v14", filtro: "M4 7h16M7 12h10M10 17h4", mas: "M12 5v14M5 12h14", subir: "M12 20V9M7 13l5-5 5 5M5 4h14", guardar: "M6 4h12v16l-6-5-6 5z" };
+const I = { flecha: "M4 12h15M13 6l6 6-6 6", atras: "M20 12H5M11 6l-6 6 6 6", bajar: "M12 4v11M7 11l5 5 5-5M5 20h14", x: "M6 6l12 12M18 6L6 18", menu: "M3 7h18M3 12h18M3 17h18", play: "M8 5l11 7-11 7z", pausa: "M8 5v14M16 5v14", filtro: "M4 7h16M7 12h10M10 17h4", mas: "M12 5v14M5 12h14", subir: "M12 20V9M7 13l5-5 5 5M5 4h14", lugar: "M12 3v3M12 18v3M3 12h3M18 12h3M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10", mapa: "M9 5L4 7v12l5-2 6 2 5-2V5l-5 2-6-2v12M15 7v12", guardar: "M6 4h12v16l-6-5-6 5z" };
 export const ico = (n, t = 20) => `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 export function toast(m) { const t = $("#toast"); t.innerHTML = ojo() + `<span>${esc(m)}</span>`; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3200); }
 export function modal(html, cls = "") { const d = $("#modal"); d.className = cls; d.innerHTML = html; if (!d.open) d.showModal(); return d; }

@@ -1,5 +1,6 @@
 // Datos de DEMOSTRACIÓN. Nada de esto es contenido real de Muller Home.
-const P = (id, titulo, op, tipo, dep, ciudad, barrio, precio, dorm, banos, m2, terreno, coch, car, video, agente, x, y, fotos, desc) => ({ id, titulo, op, tipo, dep, ciudad, barrio, precio, dorm, banos, m2, terreno, coch, car, video, agente, x, y, fotos, desc });
+const haceDias = n => new Date(Date.now() - n * 864e5).toLocaleDateString("sv");
+const P = (id, titulo, op, tipo, dep, ciudad, barrio, precio, dorm, banos, m2, terreno, coch, car, video, agente, x, y, fotos, desc) => ({ id, titulo, op, tipo, dep, ciudad, barrio, precio, dorm, banos, m2, terreno, coch, car, video, agente, x, y, fotos, desc, estado: id === "MH-106" ? "reservada" : "disponible", desde: haceDias(+id.slice(-2) * 3 - 3) });
 export const PROPIEDADES = [
   P("MH-101", "Casa con patio y doble altura", "venta", "Casa", "Capital", "Asunción", "Villa Morra", 1950000000, 4, 3, 310, 420, 2, ["Patio o jardín", "Cochera", "Seguridad", "Acepta mascotas"], true, "norte", 52, 44, ["casa-patio", "casa-patio-2", "estar", "cocina", "dormitorio", "bano", "casa-noche"], "Casa en dos plantas organizada alrededor del patio. La sala abre por completo al exterior y la planta alta reúne los dormitorios."),
   P("MH-102", "Departamento con terraza al poniente", "alquiler", "Departamento", "Capital", "Asunción", "Carmelitas", 6800000, 2, 2, 96, 0, 1, ["Cochera", "Seguridad", "Amoblado"], true, "norte", 64, 36, ["terraza", "estar-noche", "cocina-2", "dormitorio-2", "edificio"], "Dos dormitorios con terraza propia y cochera. Se entrega amoblado."),
@@ -22,6 +23,10 @@ export const AGENTES = {
   sur: { nombre: "Inmobiliaria Demo Sur", tipo: "Agencia", texto: "Perfil de ejemplo para una agencia con casas, terrenos y quintas." },
   indep: { nombre: "Agente Demo", tipo: "Agente independiente", texto: "Perfil de ejemplo para un agente que publica su propia cartera." },
 };
+// Agentes de ejemplo de cada inmobiliaria, con algunas de sus propiedades
+for (const [id, nombre, inmo, suyas] of [["norte-1", "Agente Demo Uno", "norte", ["MH-101", "MH-102"]], ["norte-2", "Agente Demo Dos", "norte", ["MH-109"]], ["sur-1", "Agente Demo Tres", "sur", ["MH-103", "MH-105"]]]) {
+  AGENTES[id] = { nombre, tipo: "Agente", texto: "", inmo }; for (const p of PROPIEDADES) if (suyas.includes(p.id)) p.agente = id;
+}
 export const CARACTERISTICAS = ["Cochera", "Piscina", "Patio o jardín", "Amoblado", "Acepta mascotas", "Seguridad"];
 export const OPS = { venta: "Venta", alquiler: "Alquiler", temporal: "Alquiler temporal" };
 export const SERVICIOS = [

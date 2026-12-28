@@ -1,21 +1,27 @@
-/* Portal de clientes. La cuenta gratis se crea acá mismo y solo sirve para pedir un plan; cuando Muller Home lo acepta en el ERP
+/* Portal de clientes. La cuenta gratis se crea acá mismo y cada tipo ve lo suyo: quien busca, sus guardadas; el dueño, sus propiedades;
+   agentes e inmobiliarias, además, los planes (ver también js/publicar.js). Cuando Muller Home lo acepta en el ERP
    (Fotografía › Clientes y entregas), el cliente descarga lo que incluye su plan, en calidad original. Los enlaces a los archivos vienen firmados y vencen a las 6 horas. */
-import { esc, $, fecha, peso, ojo, ico, toast, bajar, zip } from "./nucleo.js";
+import { S, guardar, esc, $, fecha, peso, ojo, ico, toast, bajar, zip } from "./nucleo.js";
 import { BASE, enviarErp } from "./erp.js"; import { PRODUCCIONES } from "./datos.js";
-import * as P from "./publico.js"; import { CLIENTE, SESION, adicional, formatos, franja, noHay, paquetes, plan, ponerPlanes, publicaciones } from "./publico.js";
+import * as P from "./publico.js"; import * as M from "./publicar.js"; import * as Q from "./equipo.js"; import { CLIENTE, SESION, adicional, formatos, franja, noHay, paquetes, plan, ponerPlanes, publicaciones } from "./publico.js";
 const API = BASE && BASE + "/api/publico/portal", CLAVE = SESION, VIGENCIA = 5 * 36e5, ZIP_MAX = 500 * 1024 ** 2;
 let D = null, traido = 0, G = { id: "", tab: "foto", sel: new Set };
 const token = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
 const olvidar = () => { D = null; ponerPlanes([]); for (const k in CLIENTE) delete CLIENTE[k]; try { localStorage.removeItem(CLAVE); } catch {} };
-async function pedir(metodo, cuerpo) {
+/** `cuerpo` puede ser un objeto o un FormData con una foto; `sub`, una parte del portal ("/foto", "/publicaciones"). */
+export async function pedir(metodo, cuerpo, sub = "") {
   if (!API) throw new Error("El portal no está disponible en esta copia de la página.");
-  const t = token(), h = {}; if (cuerpo) h["content-type"] = "application/json"; if (t && metodo !== "POST") h.authorization = "Bearer " + t;
-  let r; try { r = await fetch(API, { method: metodo, headers: h, body: cuerpo && JSON.stringify(cuerpo), signal: AbortSignal.timeout(20000) }); } catch { throw new Error("No se pudo conectar. Revisá tu conexión y probá de nuevo."); }
+  const t = token(), h = {}, archivo = cuerpo instanceof FormData; if (cuerpo && !archivo) h["content-type"] = "application/json"; if (t && (metodo !== "POST" || sub)) h.authorization = "Bearer " + t;
+  let r; try { r = await fetch(API + sub, { method: metodo, headers: h, body: archivo ? cuerpo : cuerpo && JSON.stringify(cuerpo), signal: AbortSignal.timeout(archivo ? 120000 : 20000) }); } catch { throw new Error("No se pudo conectar. Revisá tu conexión y probá de nuevo."); }
   const j = await r.json().catch(() => null);
   if (!r.ok || !j?.ok) { const e = new Error(j?.error || "Algo falló. Probá de nuevo."); e.status = r.status; throw e; }
   return j.data;
 }
-const nav = () => D ? [...(D.plan ? [["portal", "Mis entregas"]] : []), ["portal/planes", "Planes"], ["portal/servicios", "Servicios"], ...(PRODUCCIONES.length ? [["portal/producciones", "Producciones"]] : [])].map(([h, t]) => `<a href="#/${h}" ${location.hash === "#/" + h || h !== "portal" && location.hash.startsWith("#/" + h) || h === "portal/planes" && !D.plan && location.hash === "#/portal" ? 'aria-current="page"' : ""}>${t}</a>`).join("") : "";
+const publica = () => D.tipo !== "busca";
+// La primera es la que se abre al entrar
+const secciones = () => [...(D.plan ? [["portal", "Mis entregas"]] : []), ...(D.ve_planes ? [["portal/planes", "Planes"]] : []), ...(publica() ? [["portal/propiedades", "Mis propiedades"]] : []), ...(D.tipo === "inmobiliaria" ? [["portal/equipo", "Mi inmobiliaria"]] : []),
+  ...(D.ve_planes ? [["portal/servicios", "Servicios"], ...(PRODUCCIONES.length ? [["portal/producciones", "Producciones"]] : [])] : []), ["portal/guardadas", "Guardadas"]];
+const nav = () => D ? secciones().map(([h, t]) => `<a href="#/${h}" ${location.hash === "#/" + h || h !== "portal" && location.hash.startsWith("#/" + h) || h === "portal/propiedades" && location.hash.startsWith("#/portal/cargar") || h === secciones()[0][0] && location.hash === "#/portal" ? 'aria-current="page"' : ""}>${t}</a>`).join("") : "";
 const marco = html => `<header class="cab"><a class="placa" href="#/portal" aria-label="Mi cuenta"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a><nav id="nav" aria-label="Mi cuenta">${nav()}<a class="solo-movil" href="#/">Ver propiedades</a><a class="solo-movil" href="#/acceso" data-a="salir">Salir</a></nav><div class="cab-acc"><a class="cab-link" href="#/">Ver propiedades</a><a class="cab-link" href="#/acceso" data-a="salir">Salir</a>${D?.plan ? `<a class="btn am" href="#/portal/contratar?plan=${esc(D.plan.id)}">Contratar</a>` : ""}<button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header><main id="contenido" tabindex="-1" class="portal">${html}</main>${franja}`;
 
 const ingresarCon = async (form, datos, haciendo) => {
@@ -25,8 +31,8 @@ const ingresarCon = async (form, datos, haciendo) => {
   catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = antes; }
 };
 export const ingresar = f => ingresarCon(f, { email: f.u.value.trim(), clave: f.c.value }, "Ingresando");
-export const registrar = f => ingresarCon(f, { nombre: f.nombre.value.trim(), email: f.email.value.trim(), telefono: f.telefono.value.trim(), clave: f.clave.value }, "Creando tu cuenta");
-export async function salir() { await pedir("DELETE").catch(() => {}); olvidar(); location.hash = "#/acceso"; }
+export const registrar = f => ingresarCon(f, { nombre: f.nombre.value.trim(), email: f.email.value.trim(), telefono: f.telefono.value.trim(), tipo: f.dataset.tipo, clave: f.clave.value }, "Creando tu cuenta");
+export async function salir() { await pedir("DELETE").catch(() => {}); olvidar(); M.olvidarCarga(); if (S.favDe) { S.favoritos = []; delete S.favDe; guardar(); } location.hash = "#/acceso"; }
 
 /** Dibuja el portal. `vigente` avisa si el cliente ya se fue a otra página mientras cargaba. */
 export async function abrir(app, sub, id, q, vigente) {
@@ -37,7 +43,7 @@ export async function abrir(app, sub, id, q, vigente) {
     try { D = await pedir("GET");
       // Los archivos muy grandes los entrega el ERP: su enlace viene sin dominio
       for (const e of D.entregas) for (const a of e.archivos) for (const k of ["ver", "descarga"]) if (a[k]?.startsWith("/")) a[k] = BASE + a[k];
-      ponerPlanes(D.planes); traido = Date.now(); Object.assign(CLIENTE, { nombre: D.cliente, mail: D.email, tel: D.telefono || "" }); }
+      ponerPlanes(D.planes); await juntarFavoritas(); traido = Date.now(); Object.assign(CLIENTE, { nombre: D.cliente, mail: D.email, tel: D.telefono || "" }); }
     catch (e) {
       if (e.status === 401) { olvidar(); if (vigente()) { toast(e.message); location.replace("#/acceso"); } return; }
       if (vigente()) app.innerHTML = marco(`<section class="ancho nada"><h1>No pudimos cargar tu cuenta</h1><p>${esc(e.message)}</p><button class="btn am" data-a="reintentar">Reintentar</button></section>`);
@@ -46,9 +52,21 @@ export async function abrir(app, sub, id, q, vigente) {
     if (!vigente()) return;
   }
   // Contratar una sesión necesita un plan aceptado; sin plan se elige uno primero
-  const v = { galeria: () => galeria(id), servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => D.plan ? P.contratar(q) : planes(), planes }[sub];
-  app.innerHTML = marco((v || (D.plan ? lista : planes))());
+  const comercial = ["planes", "servicios", "producciones", "contratar"];
+  if (!D.ve_planes && comercial.includes(sub) || !publica() && ["propiedades", "cargar"].includes(sub)) return location.replace("#/portal");
+  if (sub === "equipo" && D.tipo !== "inmobiliaria") return location.replace("#/portal");
+  const v = { equipo: () => Q.pagina(D), propiedades: () => M.lista(D), cargar: () => M.formulario(D, id), guardadas, galeria: () => galeria(id), servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => D.plan ? P.contratar(q) : planes(), planes }[sub];
+  app.innerHTML = marco((v || (D.plan ? lista : D.ve_planes ? planes : publica() ? () => M.lista(D) : guardadas))()); M.montar();
 }
+// La primera vez en este dispositivo se suman las que ya tenía guardadas; después manda la cuenta
+async function juntarFavoritas() {
+  const mias = D.favoritas || [];
+  if (!S.favDe) { const faltan = S.favoritos.filter(x => !mias.includes(x)).slice(0, 200); if (faltan.length) { try { await pedir("PUT", { favoritas: faltan, quitar: false }); } catch { return; } mias.push(...faltan); } }
+  S.favoritos = mias; S.favDe = D.email; guardar();
+}
+/** Al tocar "guardar" en cualquier parte de la página. Si falla, queda en este dispositivo hasta volver a entrar a la cuenta. */
+export const favorita = (id, guardada) => { if (token() && S.favDe) pedir("PUT", { favoritas: [id], quitar: !guardada }).catch(() => {}); if (D) D.favoritas = [...S.favoritos]; };
+const guardadas = () => { const l = P.publicadas().filter(p => S.favoritos.includes(p.id)); return `<section class="ancho encab"><h1>${publica() ? "Guardadas" : `Hola, ${esc(D.cliente)}`}</h1><p>${l.length ? "Estas son las propiedades que guardaste." : "Todavía no guardaste propiedades. Tocá el marcador de una para encontrarla acá."}</p></section><section class="ancho sec"><div class="grilla tres">${l.map(p => P.tarjeta(p)).join("")}</div>${l.length ? "" : `<a class="btn vi" href="#/propiedades">Ver propiedades</a>`}</section>`; };
 const cuenta = (n, uno, varios) => n ? `${n} ${n === 1 ? uno : varios}` : "";
 const TIPOS = [["foto", "Fotos", "foto", "fotos"], ["video", "Videos", "video", "videos"], ["raw", "En crudo", "foto en crudo", "fotos en crudo"], ["otro", "Otros archivos", "archivo", "archivos"]];
 const resumen = e => { return [...TIPOS.map(([k, , uno, varios]) => cuenta(e.archivos.filter(a => a.tipo === k).length, uno, varios)), peso(e.archivos.reduce((s, a) => s + a.bytes, 0)), fecha(e.fecha)].filter(Boolean).join(" · "); };
@@ -118,3 +136,5 @@ async function descargar(l) {
 export const todas = () => descargar(de("foto"));
 export const elegidas = () => descargar(de("foto").filter(a => G.sel.has(a.id)));
 export const reintentar = () => { D = null; };
+/** La sesión venció en medio de algo: se vuelve a entrar sin perder lo cargado. */
+export const vencida = e => { if (e.status !== 401) return false; olvidar(); toast("Tu sesión venció. Ingresá de nuevo y seguís donde estabas."); location.hash = "#/acceso"; return true; };
