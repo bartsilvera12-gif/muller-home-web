@@ -2,11 +2,11 @@ import { S, guardar, $, $$, toast } from "./nucleo.js";
 import { cargarErp } from "./erp.js";
 import * as P from "./publico.js"; import * as C from "./portal.js";
 import { cambiarFoto, fotoPortada } from "./escenas.js"; import { entrar } from "./entrada.js"; import { montarMapa, resaltar } from "./mapa.js";
-const app = $("#app"), TIT = { "": "Inicio", propiedades: "Propiedades", propiedad: "Propiedad", producciones: "Producciones", produccion: "Producción", servicios: "Servicios", planes: "Planes", agentes: "Agentes", contratar: "Contratar", acceso: "Acceso clientes", portal: "Portal de clientes" };
+const app = $("#app"), TIT = { "": "Inicio", propiedades: "Propiedades", propiedad: "Propiedad", producciones: "Producciones", produccion: "Producción", servicios: "Servicios", planes: "Planes", agentes: "Agentes", contratar: "Contratar", acceso: "Acceso clientes", cuenta: "Crear cuenta", portal: "Portal de clientes" };
 const leer = () => { const [r, q] = location.hash.replace(/^#\/?/, "").split("?"); return [r.split("/"), new URLSearchParams(q)]; };
 export function pintar() {
   const [[r = "", a = "", b], q] = leer(); document.title = `${TIT[r] || "Página no encontrada"} · Muller Home`; document.body.dataset.zona = r;
-  if (r === "acceso") return app.innerHTML = P.acceso(); if (r === "portal") { const h = location.hash; return C.abrir(app, a, b, () => location.hash === h); }
+  if (r === "acceso") return app.innerHTML = P.acceso(); if (r === "cuenta") return app.innerHTML = P.cuentaNueva(); if (r === "portal") { const h = location.hash; return C.abrir(app, a, b, () => location.hash === h); }
   const v = { "": P.inicio, propiedades: () => P.propiedades(q), propiedad: () => P.propiedad(a), producciones: () => P.producciones(q), produccion: () => P.produccion(a), servicios: P.servicios, planes: P.planes, agentes: P.agentes, contratar: () => P.contratar(q) }[r];
   app.innerHTML = P.marco(r, v ? v() : P.noHay("No encontramos esa página", "", "Ir al inicio")); P.contar(); montarMapa();
   const s = $(".sub [aria-current]"); if (s) s.parentElement.scrollLeft = s.offsetLeft - 60;
@@ -28,7 +28,7 @@ const ACC = {
   vista: d => P.ponerFiltro("vista", d.id), limpiar: () => { history.replaceState(null, "", "#/propiedades"); const abierto = $("#mas") && !$("#mas").hidden; repintar(); P.abrirMas(abierto); }, mas: () => P.abrirMas($("#mas").hidden),
   visor: d => P.visor(lista(d), d.i), mover: d => P.mover(d.i), video: d => P.video(lista(d), d.t), pausa: () => P.pausa(), visita: d => P.visita(d.id), paso: d => P.irPaso(d.i),
   compartir: async () => { try { if (navigator.share) await navigator.share({ title: document.title, url: location.href }); else { await navigator.clipboard.writeText(location.href); toast("Enlace copiado"); } } catch (e) { if (e.name !== "AbortError") toast("No se pudo copiar el enlace"); } },
-  salir: () => C.salir(), reintentar: () => { C.reintentar(); pintar(); }, ptab: d => C.ptab(d), ptodas: () => C.todas(), psel: () => C.elegidas(), pver: d => P.visor(C.fotosActuales(), d.i),
+  salir: () => C.salir(), pedirplan: (d, b) => C.pedirPlan(d.id, b), reintentar: () => { C.reintentar(); pintar(); }, ptab: d => C.ptab(d), ptodas: () => C.todas(), psel: () => C.elegidas(), pver: d => P.visor(C.fotosActuales(), d.i),
 };
 document.addEventListener("click", e => {
   P.cerrarDes(e.target);
@@ -39,7 +39,7 @@ document.addEventListener("submit", e => {
   e.preventDefault(); const f = e.target, k = f.dataset.f, d = new FormData(f);
   if (k === "filtros") { P.leerFiltros(); P.cerrarDes(); P.abrirMas(false); if (innerWidth <= 960) $("#res").scrollIntoView({ behavior: "smooth" }); }
   else if (k === "buscar") { const q = new URLSearchParams([...d].filter(x => x[1])); const h = "#/propiedades?" + q; if (location.hash === h) pintar(); else location.hash = h; }
-  else if (k === "wiz") P.avanzar(f); else if (k === "visita") P.enviarVisita(f); else if (k === "acceso") C.ingresar(f);
+  else if (k === "wiz") P.avanzar(f); else if (k === "visita") P.enviarVisita(f); else if (k === "acceso") C.ingresar(f); else if (k === "cuenta") C.registrar(f);
 });
 document.addEventListener("input", e => { if ("precio" in e.target.dataset) P.escribirPrecio(e.target); if (e.target.closest("[data-f=filtros]")) P.leerFiltros(); const w = e.target.closest("[data-f=wiz]"); if (w) P.elegir(w); });
 document.addEventListener("change", e => { const t = e.target, d = t.dataset; if (d.fil) P.ponerFiltro(d.fil, t.value); if (d.psel) C.elegir(d.psel); });
