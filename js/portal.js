@@ -1,7 +1,7 @@
 /* Portal de clientes. La cuenta gratis se crea acá mismo y cada tipo ve lo suyo: quien busca, sus guardadas; el dueño, sus propiedades;
    agentes e inmobiliarias, además, los planes (ver también js/publicar.js). Cuando Muller Home lo acepta en el ERP
    (Fotografía › Clientes y entregas), el cliente descarga lo que incluye su plan, en calidad original. Los enlaces a los archivos vienen firmados y vencen a las 6 horas. */
-import { S, guardar, esc, $, fecha, peso, ojo, ico, toast, bajar, zip } from "./nucleo.js";
+import { S, guardar, irA, esc, $, fecha, peso, ojo, ico, toast, bajar, zip } from "./nucleo.js";
 import { BASE, enviarErp } from "./erp.js"; import { PRODUCCIONES } from "./datos.js";
 import * as P from "./publico.js"; import * as M from "./publicar.js"; import * as Q from "./equipo.js"; import { CLIENTE, SESION, adicional, formatos, franja, noHay, paquetes, plan, ponerPlanes, publicaciones } from "./publico.js";
 const API = BASE && BASE + "/api/publico/portal", CLAVE = SESION, VIGENCIA = 5 * 36e5, ZIP_MAX = 500 * 1024 ** 2;
@@ -36,7 +36,7 @@ export async function salir() { await pedir("DELETE").catch(() => {}); olvidar()
 
 /** Dibuja el portal. `vigente` avisa si el cliente ya se fue a otra página mientras cargaba. */
 export async function abrir(app, sub, id, q, vigente) {
-  if (!token()) return location.replace("#/acceso");
+  if (!token()) return irA("#/acceso");
   // Sin plan o con un pedido pendiente se consulta siempre: pudo haberse aceptado recién
   if (!D || !D.plan || D.plan_pedido || Date.now() - traido > VIGENCIA) {
     if (!D) app.innerHTML = marco(`<section class="ancho encab" role="status"><h1>Cargando tu cuenta</h1></section>`);
@@ -45,7 +45,7 @@ export async function abrir(app, sub, id, q, vigente) {
       for (const e of D.entregas) for (const a of e.archivos) for (const k of ["ver", "descarga"]) if (a[k]?.startsWith("/")) a[k] = BASE + a[k];
       ponerPlanes(D.planes); await juntarFavoritas(); traido = Date.now(); Object.assign(CLIENTE, { nombre: D.cliente, mail: D.email, tel: D.telefono || "" }); }
     catch (e) {
-      if (e.status === 401) { olvidar(); if (vigente()) { toast(e.message); location.replace("#/acceso"); } return; }
+      if (e.status === 401) { olvidar(); if (vigente()) { toast(e.message); irA("#/acceso"); } return; }
       if (vigente()) app.innerHTML = marco(`<section class="ancho nada"><h1>No pudimos cargar tu cuenta</h1><p>${esc(e.message)}</p><button class="btn am" data-a="reintentar">Reintentar</button></section>`);
       return;
     }
@@ -53,8 +53,8 @@ export async function abrir(app, sub, id, q, vigente) {
   }
   // Contratar una sesión necesita un plan aceptado; sin plan se elige uno primero
   const comercial = ["planes", "servicios", "producciones", "contratar"];
-  if (!D.ve_planes && comercial.includes(sub) || !publica() && ["propiedades", "cargar"].includes(sub)) return location.replace("#/portal");
-  if (sub === "equipo" && D.tipo !== "inmobiliaria") return location.replace("#/portal");
+  if (!D.ve_planes && comercial.includes(sub) || !publica() && ["propiedades", "cargar"].includes(sub)) return irA("#/portal");
+  if (sub === "equipo" && D.tipo !== "inmobiliaria") return irA("#/portal");
   const v = { equipo: () => Q.pagina(D), propiedades: () => M.lista(D), cargar: () => M.formulario(D, id), guardadas, galeria: () => galeria(id), servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => D.plan ? P.contratar(q) : planes(), planes }[sub];
   app.innerHTML = marco((v || (D.plan ? lista : D.ve_planes ? planes : publica() ? () => M.lista(D) : guardadas))()); M.montar();
 }

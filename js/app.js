@@ -1,20 +1,36 @@
-import { S, guardar, $, $$, toast } from "./nucleo.js";
+import { S, guardar, irA, $, $$, toast } from "./nucleo.js";
 import { cargarErp } from "./erp.js";
 import * as P from "./publico.js"; import * as C from "./portal.js"; import * as M from "./publicar.js"; import * as Q from "./equipo.js";
-import { fotoPortada } from "./escenas.js"; import { entrar } from "./entrada.js"; import { cerca, montarMapa, resaltar } from "./mapa.js";
+import { fotoPortada } from "./escenas.js"; import { entrar } from "./entrada.js"; import { cerca, montarMapa, resaltar } from "./mapa.js"; import { idDeRuta } from "./ruta.mjs";
 const app = $("#app"), TIT = { "": "Inicio", propiedades: "Propiedades", propiedad: "Propiedad", inmobiliarias: "Inmobiliarias", inmobiliaria: "Inmobiliaria", noticias: "Noticias", noticia: "Noticias", acceso: "Ingresar", cuenta: "Crear cuenta", portal: "Mi cuenta" };
 // Direcciones de antes, que pueden estar compartidas
 const VIEJAS = { servicios: "portal/servicios", planes: "portal/planes", producciones: "portal/producciones", produccion: "portal/producciones", contratar: "portal/contratar", agentes: "inmobiliarias" };
-const leer = () => { const [r, q] = location.hash.replace(/^#\/?/, "").split("?"); return [r.split("/"), new URLSearchParams(q)]; };
+// Cada propiedad tiene su dirección (/propiedad/<código>/<título>), para Google y para compartir. El resto de la página va después del #
+const leer = () => { const id = location.hash.startsWith("#/") ? "" : idDeRuta(location.pathname); if (id) return [["propiedad", id], new URLSearchParams()]; const [r, q] = location.hash.replace(/^#\/?/, "").split("?"); return [r.split("/"), new URLSearchParams(q)]; };
 export function pintar() {
-  const [[r = "", a = "", b], q] = leer(); if (VIEJAS[r]) return location.replace("#/" + VIEJAS[r]); document.title = `${TIT[r] || "Página no encontrada"} · Muller Home`; document.body.dataset.zona = r;
-  if (r === "publicar") return location.replace(P.conSesion() ? "#/portal/cargar" : "#/cuenta");
+  const [[r = "", a = "", b], q] = leer(), conHash = location.hash.startsWith("#/");
+  if (r === "propiedad" && a && conHash) history.replaceState(null, "", P.direccionDe(a)); // enlaces de antes: #/propiedad/<código>
+  else if (conHash && location.pathname !== "/") history.replaceState(null, "", "/" + location.hash);
+  if (VIEJAS[r]) return irA("#/" + VIEJAS[r]); document.title = r === "propiedad" && P.tituloDe(a) || `${TIT[r] || "Página no encontrada"} · Muller Home`; document.body.dataset.zona = r;
+  if (r === "publicar") return irA(P.conSesion() ? "#/portal/cargar" : "#/cuenta");
   if (r === "acceso") return app.innerHTML = P.acceso(); if (r === "cuenta") return app.innerHTML = P.cuentaNueva(a); if (r === "portal") { const h = location.hash; return C.abrir(app, a, b, q, () => location.hash === h); }
   const v = { "": P.inicio, propiedades: () => P.propiedades(q), propiedad: () => P.propiedad(a), inmobiliarias: P.inmobiliarias, inmobiliaria: () => P.inmobiliaria(a, q), noticias: P.noticias, noticia: () => P.noticia(a) }[r];
   app.innerHTML = P.marco(r, v ? v() : P.noHay("No encontramos esa página", "", "Ir al inicio")); P.contar(); montarMapa();
 }
 const repintar = () => { const y = scrollY; pintar(); scrollTo(0, y); };
-addEventListener("hashchange", () => { $("#modal").close(); pintar(); scrollTo(0, 0); entrar(); $("#contenido")?.focus({ preventScroll: true }); });
+let ultima = "", cuando = 0;
+const cambiar = () => {
+  if (location.href === ultima && performance.now() - cuando < 100) return; // el navegador avisa el mismo cambio dos veces
+  $("#modal").close(); pintar(); scrollTo(0, 0); entrar(); $("#contenido")?.focus({ preventScroll: true }); ultima = location.href; cuando = performance.now();
+};
+addEventListener("hashchange", cambiar); addEventListener("popstate", cambiar);
+// Los enlaces de la página se abren sin recargarla
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]"); if (!a || a.dataset.a || a.target || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.origin !== location.origin) return;
+  if (!(a.pathname === "/" && a.hash.startsWith("#/") || idDeRuta(a.pathname))) return;
+  e.preventDefault(); if (a.pathname === location.pathname && a.hash === location.hash) return;
+  history.pushState(null, "", a.pathname + a.hash); cambiar();
+});
 const lista = d => d.l.split(",");
 const ACC = {
   saltar: (d, e) => { $("#contenido").focus(); }, menu: (d, b) => b.setAttribute("aria-expanded", $("#nav").classList.toggle("abierto")), cerrar: () => $("#modal").close(),
@@ -49,7 +65,7 @@ document.addEventListener("input", e => { if ("precio" in e.target.dataset) P.es
 document.addEventListener("change", e => { const t = e.target, d = t.dataset; if (d.fil) P.ponerFiltro(d.fil, t.value); if (d.psel) C.elegir(d.psel); if (t.name === "archivos") M.subirFotos(t); if (t.name === "logo") Q.subirLogo(t); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { const d = $(".des[open]"); if (d) { d.open = false; d.firstElementChild.focus(); } } if ($("#vis-f")?.isConnected && $("#modal").open) { if (e.key === "ArrowRight") P.mover(1); if (e.key === "ArrowLeft") P.mover(-1); } });
 let x0; document.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true }); document.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0; if ($("#vis-f") && $("#modal").open && Math.abs(dx) > 40) P.mover(dx < 0 ? 1 : -1); });
-document.addEventListener("mouseover", e => { const p = e.target.closest?.(".res .prop a, .zona .mini"); resaltar(p?.hash.split("/").pop()); });
+document.addEventListener("mouseover", e => { const p = e.target.closest?.(".res .prop a, .zona .mini"); resaltar(p && idDeRuta(p.pathname)); });
 // Si el ERP trae novedades se redibuja, salvo que haya un formulario o una ventana en uso
 await cargarErp(() => { if (!$("#modal").open && !$("#wiz") && !document.activeElement?.matches("input, select, textarea")) repintar(); });
 pintar(); entrar();

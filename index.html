@@ -2,11 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<base href="/">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#3C3D7B">
 <title>Muller Home</title>
 <link rel="icon" href="marca/isotipo.svg">
 <link rel="stylesheet" href="estilo.css">
+<link rel="modulepreload" href="js/ruta.mjs">
 <link rel="modulepreload" href="js/nucleo.js">
 <link rel="modulepreload" href="js/datos.js">
 <link rel="modulepreload" href="js/erp.js">
@@ -19,7 +21,7 @@
 <link rel="preconnect" href="https://mullerhome.neura.com.py" crossorigin>
 <script>
 // La foto de portada empieza a bajar antes que el resto
-if (/^(#\/?)?$/.test(location.hash)) document.head.insertAdjacentHTML("beforeend", '<link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset="' + [800, 1200, 1600, 2400].map(w => "fotos/web/casa-patio-" + w + ".avif " + w + "w").join(", ") + '" imagesizes="(max-width: 640px) 160vw, 100vw">');
+if (location.pathname === "/" && /^(#\/?)?$/.test(location.hash)) document.head.insertAdjacentHTML("beforeend", '<link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset="' + [800, 1200, 1600, 2400].map(w => "fotos/web/casa-patio-" + w + ".avif " + w + "w").join(", ") + '" imagesizes="(max-width: 640px) 160vw, 100vw">');
 </script>
 </head>
 <body>

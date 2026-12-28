@@ -23,6 +23,8 @@ export const peso = b => b >= GB ? (b / GB).toLocaleString("es-PY", { maximumFra
 export const ojo = (cls = "") => `<span class="ojo ${cls}" aria-hidden="true"></span>`;
 const I = { flecha: "M4 12h15M13 6l6 6-6 6", atras: "M20 12H5M11 6l-6 6 6 6", bajar: "M12 4v11M7 11l5 5 5-5M5 20h14", x: "M6 6l12 12M18 6L6 18", menu: "M3 7h18M3 12h18M3 17h18", play: "M8 5l11 7-11 7z", pausa: "M8 5v14M16 5v14", filtro: "M4 7h16M7 12h10M10 17h4", mas: "M12 5v14M5 12h14", subir: "M12 20V9M7 13l5-5 5 5M5 4h14", lugar: "M12 3v3M12 18v3M3 12h3M18 12h3M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10", mapa: "M9 5L4 7v12l5-2 6 2 5-2V5l-5 2-6-2v12M15 7v12", guardar: "M6 4h12v16l-6-5-6 5z" };
 export const ico = (n, t = 20) => `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+/** Reemplaza la dirección sin recargar. Con <base href="/">, location.replace("#/…") perdería lo que sigue al "?" y recargaría. */
+export const irA = h => location.replace(location.pathname + location.search + h);
 export function toast(m) { const t = $("#toast"); t.innerHTML = ojo() + `<span>${esc(m)}</span>`; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3200); }
 export function modal(html, cls = "") { const d = $("#modal"); d.className = cls; d.innerHTML = html; if (!d.open) d.showModal(); return d; }
 export function bajar(blob, nombre) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }

@@ -2,7 +2,7 @@ import { animar } from "./entrada.js"; import { conectarZona, mapa, montarMapa }
 import { S, guardar, esc, $, $$, COT, enUsd, hace, gs, precio, fecha, ojo, ico, toast, modal } from "./nucleo.js";
 import { PROPIEDADES, AGENTES, CARACTERISTICAS, OPS, SERVICIOS, PRODUCCIONES, NOTICIAS, UBICACION } from "./datos.js";
 import { fotoPortada, foto, NOMBRES } from "./escenas.js";
-import { ERP, enviarErp } from "./erp.js";
+import { ERP, enviarErp } from "./erp.js"; import { rutaPropiedad } from "./ruta.mjs";
 
 export const publicadas = () => PROPIEDADES.filter(p => S.estadoProp[p.id] !== "oculta");
 /* La web pública es un portal inmobiliario. Lo comercial de Muller Home (servicios, planes, precios, trabajos y
@@ -49,10 +49,10 @@ const fav = p => `<button class="fav" data-a="fav" data-id="${p.id}" aria-presse
 const lugar = (p, ...mas) => [p.barrio, p.ciudad, ...mas].filter(Boolean).join(", ");
 const estado = p => `<span class="estado ${p.estado}">${p.estado === "reservada" ? "Reservada" : "Disponible"}</span>`;
 const equivale = p => enUsd(p) ? `<span class="usd">≈ ${enUsd(p)}</span>` : "";
-const mini = p => `<a class="mini" href="#/propiedad/${p.id}">${foto(p.fotos[0], "", "", true, "110px")}<span><strong>${precio(p)}</strong>${equivale(p)}<b>${esc(p.titulo)}</b><small>${[p.tipo, lugar(p)].join(" en ")}${p.estado === "reservada" ? ". Reservada" : ""}</small></span></a>`;
+const mini = p => `<a class="mini" href="${rutaPropiedad(p)}">${foto(p.fotos[0], "", "", true, "110px")}<span><strong>${precio(p)}</strong>${equivale(p)}<b>${esc(p.titulo)}</b><small>${[p.tipo, lugar(p)].join(" en ")}${p.estado === "reservada" ? ". Reservada" : ""}</small></span></a>`;
 conectarZona((ps, sin) => { const z = $("#zona"); if (z) z.innerHTML = zona(ps, sin); }, ps => { $(".mapa-r")?.remove(); $(".v-mapa .mapa")?.insertAdjacentHTML("beforeend", `<div class="mapa-r" role="group" aria-label="Propiedades en este punto"><button class="fav" data-a="cerrarzona" aria-label="Cerrar">${ico("x")}</button>${ps.map(mini).join("")}</div>`); });
 const zona = (ps, sin = 0) => `<p class="zona-n" aria-live="polite"><strong>${ps.length}</strong> ${ps.length === 1 ? "propiedad" : "propiedades"} en esta zona<small>Se actualiza al mover el mapa${sin ? `. ${sin} sin ubicación no ${sin === 1 ? "aparece" : "aparecen"}` : ""}</small></p>${ps.length ? ps.map(mini).join("") : "<p>Alejá o mové el mapa para ver propiedades.</p>"}`;
-export const tarjeta = (p, cls = "") => `<article class="prop ${cls}"><a href="#/propiedad/${p.id}"><div class="prop-img">${foto(p.fotos[0], p.titulo)}${p.video ? `<span class="con-video">${ico("play", 14)} Video</span>` : ""}${estado(p)}</div>
+export const tarjeta = (p, cls = "") => `<article class="prop ${cls}"><a href="${rutaPropiedad(p)}"><div class="prop-img">${foto(p.fotos[0], p.titulo)}${p.video ? `<span class="con-video">${ico("play", 14)} Video</span>` : ""}${estado(p)}</div>
 <div class="prop-t"><span class="op">${ojo("ch")}${OPS[p.op]} · ${p.tipo}${p.desde ? `<time datetime="${p.desde}">${hace(p.desde)}</time>` : ""}</span><strong class="precio">${precio(p).replace(/ \/ (\S+)$/, " <small>/ $1</small>")}${equivale(p)}</strong><h3>${esc(p.titulo)}</h3><p>${lugar(p)}</p><p class="dat">${datos(p)}</p></div></a>${fav(p)}</article>`;
 
 const VERBOS = { "": "Todas", venta: "Comprar", alquiler: "Alquilar", temporal: "Por noche" };
@@ -136,11 +136,13 @@ export function leerFiltros() {
 export const ponerFiltro = (k, v) => { F[k] = v; pintar(); };
 
 /* ---------- Ficha ---------- */
+export const tituloDe = id => { const p = publicadas().find(x => x.id === id); return p ? `${p.titulo} · Muller Home` : ""; };
+export const direccionDe = id => rutaPropiedad(publicadas().find(x => x.id === id) || { id });
 export function propiedad(id) {
   const p = publicadas().find(x => x.id === id); if (!p) return noHay("Esta propiedad ya no está publicada", "propiedades", "Ver propiedades");
   const ag = AGENTES[p.agente], f = p.fotos, sim = publicadas().filter(x => x.id !== id && (x.op === p.op || x.tipo === p.tipo)).slice(0, 3);
   const dl = [["Dormitorios", p.dorm], ["Baños", p.banos], ["Construidos", p.m2 && p.m2 + " m²"], ["Terreno", p.terreno && p.terreno + " m²"], ["Cocheras", p.coch], ["Código", p.id]].filter(x => x[1]);
-  const wa = `https://wa.me/${ag?.tel || ERP.whatsapp}?text=` + encodeURIComponent(`Hola, me interesa la propiedad ${p.id}: ${p.titulo}.`);
+  const wa = `https://wa.me/${ag?.tel || ERP.whatsapp}?text=` + encodeURIComponent(`Hola, me interesa la propiedad ${p.id}: ${p.titulo}. ${location.origin}${rutaPropiedad(p)}`);
   return `<div class="ancho migas"><a href="#/propiedades?op=${p.op}">${ico("atras", 16)} ${OPS[p.op]}</a><span>${[p.ciudad, p.barrio].filter(Boolean).join(", ")}</span></div>
 <section class="ancho gal g${Math.min(f.length, 4)}">${f.slice(0, 4).map((x, i) => `<button data-a="visor" data-l="${f.join()}" data-i="${i}" aria-label="Ampliar: ${NOMBRES[x]}">${foto(x, undefined, "", false, i ? "(max-width: 960px) 50vw, 25vw" : "(max-width: 960px) 100vw, 50vw")}</button>`).join("")}<div class="gal-b"><button class="btn bl" data-a="visor" data-l="${f.join()}" data-i="0">Ver ${f.length === 1 ? "la foto" : `las ${f.length} fotos`}</button>${typeof p.video === "string" && p.video ? enlaceVideo(p.video, "Ver video") : p.video ? `<button class="btn am" data-a="video" data-l="${f.join()}" data-t="${esc(p.titulo)}">${ico("play")} Ver video</button>` : ""}</div></section>
 <div class="ancho ficha"><div><div class="ficha-e"><span class="op">${ojo("ch")}${OPS[p.op]} · ${p.tipo}</span>${estado(p)}${p.desde ? `<span>Publicada: ${hace(p.desde).toLowerCase()}</span>` : ""}</div><h1>${esc(p.titulo)}</h1><p class="lugar">${lugar(p, p.dep)}</p><dl class="datos">${dl.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl><p class="txt">${p.desc}</p>${p.car.length ? `<h2>Características</h2><ul class="car">${p.car.map(c => `<li>${ojo("ch")}${c}</li>`).join("")}</ul>` : ""}${UBICACION[p.id] ? `<h2>Ubicación</h2>${mapa([p])}` : ""}</div>
@@ -170,7 +172,7 @@ ${otras.length ? `<section class="ancho sec"><div class="tit"><h2>Más noticias<
 const ORDEN = { venta: "En venta", alquiler: "En alquiler", temporal: "Por noche" };
 const porOperacion = l => Object.entries(ORDEN).map(([k, t]) => [t, l.filter(p => p.op === k)]).filter(x => x[1].length);
 const logo = a => a.logo ? `<span class="logo">${foto(a.logo, "", "", true, "120px")}</span>` : "";
-const socio = ([k, a]) => { const l = publicadas().filter(p => esSuya(p, k)); return `<article><div>${logo(a)}<small>${a.tipo}</small><h3><a href="#/inmobiliaria/${k}">${a.nombre}</a></h3><p class="cifras">${cartera(k)}</p>${a.texto ? `<p>${a.texto}</p>` : ""}${l.length ? `<p class="nota">${porOperacion(l).map(([t, x]) => `${t}: ${x.length}`).join(". ")}</p>` : ""}<a class="btn vi" href="#/inmobiliaria/${k}">Ver perfil</a></div><div class="ag-f">${l.slice(0, 3).map(p => `<a href="#/propiedad/${p.id}" aria-label="${esc(p.titulo)}">${foto(p.fotos[0], "")}</a>`).join("")}</div></article>`; };
+const socio = ([k, a]) => { const l = publicadas().filter(p => esSuya(p, k)); return `<article><div>${logo(a)}<small>${a.tipo}</small><h3><a href="#/inmobiliaria/${k}">${a.nombre}</a></h3><p class="cifras">${cartera(k)}</p>${a.texto ? `<p>${a.texto}</p>` : ""}${l.length ? `<p class="nota">${porOperacion(l).map(([t, x]) => `${t}: ${x.length}`).join(". ")}</p>` : ""}<a class="btn vi" href="#/inmobiliaria/${k}">Ver perfil</a></div><div class="ag-f">${l.slice(0, 3).map(p => `<a href="${rutaPropiedad(p)}" aria-label="${esc(p.titulo)}">${foto(p.fotos[0], "")}</a>`).join("")}</div></article>`; };
 export function inmobiliarias() {
   const l = socios(), solos = l.filter(x => x[1].tipo === "Agente independiente"), casas = l.filter(x => !solos.includes(x));
   const grupo = (t, g) => g.length ? `<section class="ancho agentes"><h2>${t}</h2>${g.map(socio).join("")}</section>` : "";

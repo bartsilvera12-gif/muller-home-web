@@ -2,7 +2,7 @@
    Datos: OpenStreetMap, servidos por OpenFreeMap (sin clave). Motor: MapLibre, en /lib.
    Si no hay conexión o el equipo no soporta WebGL, queda el mapa esquemático. */
 import { esc, precio, corto, $, $$, toast } from "./nucleo.js";
-import { PROPIEDADES, UBICACION } from "./datos.js";
+import { PROPIEDADES, UBICACION } from "./datos.js"; import { rutaPropiedad } from "./ruta.mjs";
 const V = "#3C3D7B", Y = "#FFCC29", W = "#FEFEFE", G = "#4B4B4D";
 const mezcla = (c, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * p + 254 * (1 - p)).toString(16).padStart(2, "0")).join("");
 const FUENTE = "https://tiles.openfreemap.org/planet", LETRAS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
@@ -39,7 +39,7 @@ const ESTILO = {
 };
 const TEXTOS = { "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar", "Map.Title": "Mapa", "AttributionControl.ToggleAttribution": "Ver créditos del mapa", "CooperativeGesturesHandler.WindowsHelpText": "Usá Ctrl + rueda para acercar el mapa", "CooperativeGesturesHandler.MacHelpText": "Usá ⌘ + rueda para acercar el mapa", "CooperativeGesturesHandler.MobileHelpText": "Usá dos dedos para mover el mapa" };
 
-const pin = (p, pos = "") => `<a class="pin" href="#/propiedad/${p.id}" data-pin="${p.id}" ${pos} aria-label="${esc(p.titulo)}, ${precio(p)}"><span>${precio(p)}</span><i><img src="marca/casa.svg" alt=""></i></a>`;
+const pin = (p, pos = "") => `<a class="pin" href="${rutaPropiedad(p)}" data-pin="${p.id}" ${pos} aria-label="${esc(p.titulo)}, ${precio(p)}"><span>${precio(p)}</span><i><img src="marca/casa.svg" alt=""></i></a>`;
 const pastilla = p => `<button type="button" class="pinp" data-pin="${p.id}" aria-label="${esc(p.titulo)}, ${precio(p)}. Ver resumen">${corto(p)}</button>`;
 const esquema = ps => `<svg viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"><rect width="800" height="800" fill="#EFEFF4"/><path d="M0 0H330Q250 160 300 300T180 560T240 800H0Z" fill="#C5C5D7"/><path d="M640 90q90-30 140 40t-10 140-120 0-10-180Z" fill="#C5C5D7"/><g fill="none" stroke="#FEFEFE"><path stroke-width="16" d="M300 330L800 420M420 0Q400 400 560 800M250 620Q500 520 800 600"/><path stroke-width="7" d="M320 120L800 260M340 220L640 800M620 0L700 800M260 720L800 700M520 0L480 800"/></g></svg>${ps.map(p => pin(p, `style="left:${p.x}%;top:${p.y}%;transform:translate(-50%,-100%)"`)).join("")}<small>Mapa esquemático</small>`;
 /** Hueco del mapa. El mapa real se monta después con montarMapa(). */

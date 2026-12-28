@@ -3,10 +3,14 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import sitio from "./api/sitio.mjs";
 const raiz = fileURLToPath(new URL(".", import.meta.url)), puerto = Number(process.argv[2]) || 4327;
 const tipos = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" };
 createServer(async (q, s) => {
   try {
+    // Lo mismo que los "rewrites" de vercel.json. Para probar con otro ERP: ERP_URL=http://localhost:3000
+    const que = q.url.startsWith("/propiedad/") ? "propiedad" : { "/sitemap.xml": "mapa", "/robots.txt": "robots" }[q.url];
+    if (que) return await sitio(Object.assign(q, { query: { que } }), s);
     const ruta = decodeURIComponent(new URL(q.url, "http://x").pathname), f = normalize(join(raiz, ruta === "/" ? "index.html" : ruta));
     if (!f.startsWith(raiz.endsWith(sep) ? raiz : raiz + sep)) throw 0;
     const e = await stat(f), etag = `"${e.size}-${Math.round(e.mtimeMs)}"`;

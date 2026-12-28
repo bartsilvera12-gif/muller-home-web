@@ -5,8 +5,11 @@
 import { PROPIEDADES, UBICACION, AGENTES, PRODUCCIONES, NOTICIAS } from "./datos.js";
 import { S, COT } from "./nucleo.js";
 import { registrarFoto } from "./escenas.js";
+import { operaciones } from "./ruta.mjs";
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-export const BASE = local ? new URLSearchParams(location.search).get("erp") || "" : "https://mullerhome.neura.com.py";
+// Al pasar a /propiedad/… se pierde el ?erp=, así que en localhost queda anotado en la pestaña
+function pedido() { const q = new URLSearchParams(location.search).get("erp"); if (q !== null) sessionStorage.setItem("erp", q); return sessionStorage.getItem("erp") || ""; }
+export const BASE = local ? pedido() : "https://mullerhome.neura.com.py";
 const API = BASE && BASE + "/api/publico/web", CLAVE = "muller-home-erp";
 /** conectado: se muestran los datos del ERP. envia: los formularios llegan al ERP. */
 export const ERP = { conectado: false, envia: !!API, whatsapp: "", fallo: false };
@@ -31,14 +34,10 @@ function propiedad(p) {
   const titulo = limpio(p.titulo), n = x => Number(x) || 0;
   const base = { titulo, tipo: limpio(p.tipo) || "Propiedad", dep: limpio(p.departamento), ciudad: limpio(p.ciudad), barrio: limpio(p.barrio), dorm: n(p.dormitorios), banos: n(p.banos), m2: Math.round(n(p.m2)), terreno: Math.round(n(p.terreno)), coch: n(p.cocheras), car: (p.caracteristicas || []).map(limpio), video: enlace(p.video_url), agente: AGENTES[p.agente] ? p.agente : anunciante(p.anunciante), x: 50, y: 50, fotos: fotos(p.fotos || [], titulo), desc: limpio(p.descripcion), destacada: p.destacada, estado: p.estado === "reservada" ? "reservada" : "disponible", desde: /^\d{4}-\d{2}-\d{2}$/.test(p.desde) ? p.desde : "" };
   if (!base.fotos.length) return [];
-  // Una propiedad en venta y alquiler sale una vez por cada operación
-  const ops = [];
-  if (p.modo !== "noche") { if (n(p.precio_venta)) ops.push(["venta", p.precio_venta, ""]); if (n(p.precio_alquiler)) ops.push(["alquiler", p.precio_alquiler, "-A"]); }
-  if (p.modo !== "gestion" && n(p.precio_noche)) ops.push(["temporal", p.precio_noche, "-N"]);
-  return ops.map(([op, precio, fin], i) => {
-    const id = limpio(p.codigo) + (i ? fin : "");
+  return operaciones(p).map(({ op, precio, fin }) => {
+    const id = limpio(p.codigo) + fin;
     if (p.lat && p.lng) UBICACION[id] = [n(p.lng), n(p.lat)];
-    return { ...base, id, op, precio: n(precio) };
+    return { ...base, id, op, precio };
   });
 }
 function aplicar(d) {

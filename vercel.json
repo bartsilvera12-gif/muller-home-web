@@ -4,6 +4,13 @@
   "buildCommand": null,
   "installCommand": null,
   "outputDirectory": ".",
+  "functions": { "api/sitio.mjs": { "includeFiles": "index.html" } },
+  "rewrites": [
+    { "source": "/propiedad/:id", "destination": "/api/sitio?que=propiedad&id=:id" },
+    { "source": "/propiedad/:id/:titulo", "destination": "/api/sitio?que=propiedad&id=:id" },
+    { "source": "/sitemap.xml", "destination": "/api/sitio?que=mapa" },
+    { "source": "/robots.txt", "destination": "/api/sitio?que=robots" }
+  ],
   "headers": [
     { "source": "/(fotos|fuentes|lib)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] }
   ]
