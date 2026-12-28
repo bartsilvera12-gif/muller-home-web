@@ -24,17 +24,16 @@ const secciones = () => [...(D.plan ? [["portal", "Mis entregas"]] : []), ...(D.
 const nav = () => D ? secciones().map(([h, t]) => `<a href="#/${h}" ${location.hash === "#/" + h || h !== "portal" && location.hash.startsWith("#/" + h) || h === "portal/propiedades" && location.hash.startsWith("#/portal/cargar") || h === secciones()[0][0] && location.hash === "#/portal" ? 'aria-current="page"' : ""}>${t}</a>`).join("") : "";
 const marco = html => `<header class="cab"><a class="placa" href="#/portal" aria-label="Mi cuenta"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a><nav id="nav" aria-label="Mi cuenta">${nav()}<a class="solo-movil" href="#/">Ver propiedades</a><a class="solo-movil" href="#/acceso" data-a="salir">Salir</a></nav><div class="cab-acc"><a class="cab-link" href="#/">Ver propiedades</a><a class="cab-link" href="#/acceso" data-a="salir">Salir</a>${D?.plan ? `<a class="btn am" href="#/portal/contratar?plan=${esc(D.plan.id)}">Contratar</a>` : ""}<button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header><main id="contenido" tabindex="-1" class="portal">${html}</main>${franja}`;
 
-const ingresarCon = async (form, datos, haciendo, metodo = "POST", sub = "") => {
+const ingresarCon = async (form, datos, haciendo) => {
   const b = form.querySelector("button"), err = form.querySelector("[role=alert]"), antes = b.textContent; if (b.disabled) return;
   b.disabled = true; b.textContent = haciendo; err.textContent = "";
-  try { const { token: t } = await pedir(metodo, datos, sub); localStorage.setItem(CLAVE, t); D = null; location.hash = "#/portal"; }
+  try { const { token: t } = await pedir("POST", datos); localStorage.setItem(CLAVE, t); D = null; location.hash = "#/portal"; }
   catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = antes; }
 };
 export const ingresar = f => ingresarCon(f, { email: f.u.value.trim(), clave: f.c.value }, "Ingresando");
 export const registrar = f => ingresarCon(f, { nombre: f.nombre.value.trim(), email: f.email.value.trim(), telefono: f.telefono.value.trim(), tipo: f.dataset.tipo, clave: f.clave.value }, "Creando tu cuenta");
-export const cambiarClave = f => { if (f.clave.value !== f.otra.value) { f.querySelector("[role=alert]").textContent = "Las contraseñas no son iguales."; f.otra.focus(); return; } return ingresarCon(f, { codigo: f.dataset.codigo, clave: f.clave.value }, "Guardando", "PUT", "/clave"); };
 export async function olvide(f, listo) {
-  const b = f.querySelector("button"), err = f.querySelector("[role=alert]"), email = f.email.value.trim(), antes = b.textContent; if (b.disabled) return; b.disabled = true; b.textContent = "Mandando"; err.textContent = "";
+  const b = f.querySelector("button"), err = f.querySelector("[role=alert]"), email = f.email.value.trim(), antes = b.textContent; if (b.disabled) return; b.disabled = true; b.textContent = "Enviando"; err.textContent = "";
   try { await pedir("POST", { email }, "/clave"); if (f.isConnected) listo(email); } catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = antes; }
 }
 export async function salir() { await pedir("DELETE").catch(() => {}); olvidar(); M.olvidarCarga(); if (S.favDe) { S.favoritos = []; delete S.favDe; guardar(); } location.hash = "#/acceso"; }
