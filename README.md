@@ -14,7 +14,7 @@ El portal de clientes usa accesos reales: la gente crea su cuenta gratis en `#/c
 | Propiedad | `/propiedad/<código>/<título>`. `api/sitio.mjs` (función de Vercel) le agrega a `index.html` la foto, el precio y los datos para WhatsApp y Google, y arma `/sitemap.xml` y `/robots.txt`. La foto en JPG la entrega el ERP. Los enlaces de antes (`#/propiedad/<código>`) siguen andando. |
 | Sitio | `#/`, `#/propiedades`, `#/inmobiliarias`, `#/inmobiliaria/<id>`, `#/noticias` |
 |---|---|
-| Cuentas | `#/acceso`, `#/cuenta`, `#/cuenta/<tipo>`, `#/portal` y, con sesión, `#/portal/guardadas`, `/propiedades`, `/cargar` y, para una inmobiliaria, `/equipo` (perfil y agentes). En Inmobiliarias asociadas figuran las que el equipo marca en su ficha del ERP. Solo agentes, inmobiliarias y clientes con plan: `/planes`, `/servicios`, `/producciones`, `/contratar`. Los precios no están en este repositorio: los trae el ERP con la sesión iniciada. |
+| Cuentas | `#/acceso`, `#/olvide` y `#/clave/<código>` (contraseña nueva, con el enlace que llega por correo), `#/cuenta`, `#/cuenta/<tipo>`, `#/portal` y, con sesión, `#/portal/guardadas`, `/propiedades`, `/cargar` y, para una inmobiliaria, `/equipo` (perfil y agentes). En Inmobiliarias asociadas figuran las que el equipo marca en su ficha del ERP. Solo agentes, inmobiliarias y clientes con plan: `/planes`, `/servicios`, `/producciones`, `/contratar`. Los precios no están en este repositorio: los trae el ERP con la sesión iniciada. |
 
 ## Marca (BRAND Muller Home 2027.pdf)
 - `marca/`: vectores extraídos del PDF, sin redibujar, con los HEX que indica el manual. El logotipo va siempre sobre blanco: el manual no define versión en negativo.

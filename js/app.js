@@ -2,7 +2,7 @@ import { S, guardar, irA, $, $$, toast } from "./nucleo.js";
 import { cargarErp } from "./erp.js";
 import * as P from "./publico.js"; import * as C from "./portal.js"; import * as M from "./publicar.js"; import * as Q from "./equipo.js";
 import { fotoPortada } from "./escenas.js"; import { entrar } from "./entrada.js"; import { cerca, montarMapa, resaltar } from "./mapa.js"; import { idDeRuta } from "./ruta.mjs";
-const app = $("#app"), TIT = { "": "Inicio", propiedades: "Propiedades", propiedad: "Propiedad", inmobiliarias: "Inmobiliarias", inmobiliaria: "Inmobiliaria", noticias: "Noticias", noticia: "Noticias", acceso: "Ingresar", cuenta: "Crear cuenta", portal: "Mi cuenta" };
+const app = $("#app"), TIT = { "": "Inicio", propiedades: "Propiedades", propiedad: "Propiedad", inmobiliarias: "Inmobiliarias", inmobiliaria: "Inmobiliaria", noticias: "Noticias", noticia: "Noticias", acceso: "Ingresar", olvide: "Recuperar contraseña", clave: "Contraseña nueva", cuenta: "Crear cuenta", portal: "Mi cuenta" };
 // Direcciones de antes, que pueden estar compartidas
 const VIEJAS = { servicios: "portal/servicios", planes: "portal/planes", producciones: "portal/producciones", produccion: "portal/producciones", contratar: "portal/contratar", agentes: "inmobiliarias" };
 // Cada propiedad tiene su dirección (/propiedad/<código>/<título>), para Google y para compartir. El resto de la página va después del #
@@ -13,7 +13,7 @@ export function pintar() {
   else if (conHash && location.pathname !== "/") history.replaceState(null, "", "/" + location.hash);
   if (VIEJAS[r]) return irA("#/" + VIEJAS[r]); document.title = r === "propiedad" && P.tituloDe(a) || `${TIT[r] || "Página no encontrada"} · Muller Home`; document.body.dataset.zona = r;
   if (r === "publicar") return irA(P.conSesion() ? "#/portal/cargar" : "#/cuenta");
-  if (r === "acceso") return app.innerHTML = P.acceso(); if (r === "cuenta") return app.innerHTML = P.cuentaNueva(a); if (r === "portal") { const h = location.hash; return C.abrir(app, a, b, q, () => location.hash === h); }
+  if (r === "acceso") return app.innerHTML = P.acceso(); if (r === "olvide") return app.innerHTML = P.olvide(); if (r === "clave") return app.innerHTML = P.claveNueva(a); if (r === "cuenta") return app.innerHTML = P.cuentaNueva(a); if (r === "portal") { const h = location.hash; return C.abrir(app, a, b, q, () => location.hash === h); }
   const v = { "": P.inicio, propiedades: () => P.propiedades(q), propiedad: () => P.propiedad(a), inmobiliarias: P.inmobiliarias, inmobiliaria: () => P.inmobiliaria(a, q), noticias: P.noticias, noticia: () => P.noticia(a) }[r];
   app.innerHTML = P.marco(r, v ? v() : P.noHay("No encontramos esa página", "", "Ir al inicio")); P.contar(); montarMapa();
 }
@@ -59,7 +59,7 @@ document.addEventListener("submit", e => {
   e.preventDefault(); const f = e.target, k = f.dataset.f, d = new FormData(f);
   if (k === "filtros") { P.leerFiltros(); P.cerrarDes(); P.abrirMas(false); if (innerWidth <= 960) $("#res").scrollIntoView({ behavior: "smooth" }); }
   else if (k === "buscar") { const q = new URLSearchParams([...d].filter(x => x[1])); const h = "#/propiedades?" + q; if (location.hash === h) pintar(); else location.hash = h; }
-  else if (k === "wiz") P.avanzar(f); else if (k === "visita") P.enviarVisita(f); else if (k === "acceso") C.ingresar(f); else if (k === "cuenta") C.registrar(f); else if (k === "carga") M.enviar(f); else if (k === "perfil") Q.guardarPerfil(f); else if (k === "agente") Q.guardarAgente(f, e.submitter, pintar);
+  else if (k === "wiz") P.avanzar(f); else if (k === "visita") P.enviarVisita(f); else if (k === "acceso") C.ingresar(f); else if (k === "cuenta") C.registrar(f); else if (k === "olvide") C.olvide(f, x => { app.innerHTML = P.enviado(x); $("#contenido").focus(); }); else if (k === "clave") C.cambiarClave(f); else if (k === "carga") M.enviar(f); else if (k === "perfil") Q.guardarPerfil(f); else if (k === "agente") Q.guardarAgente(f, e.submitter, pintar);
 });
 document.addEventListener("input", e => { if ("precio" in e.target.dataset) P.escribirPrecio(e.target); if (e.target.closest("[data-f=filtros]")) P.leerFiltros(); const c = e.target.closest("[data-f=calc]"); if (c) P.calcular(c); const w = e.target.closest("[data-f=wiz]"); if (w) P.elegir(w); const m = e.target.closest("[data-f=carga]"); if (m && e.target.type !== "file") M.tomar(m); });
 document.addEventListener("change", e => { const t = e.target, d = t.dataset; if (d.fil) P.ponerFiltro(d.fil, t.value); if (d.psel) C.elegir(d.psel); if (t.name === "archivos") M.subirFotos(t); if (t.name === "logo") Q.subirLogo(t); });
