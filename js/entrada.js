@@ -15,13 +15,11 @@ const TIPOS = {
   cola: [[{ rotate: "-150deg", opacity: 0, transformOrigin: CENTRO }, { opacity: 1, offset: .35 }, { rotate: "0deg", opacity: 1, transformOrigin: CENTRO }], 1300],
   portada: [[{ clipPath: "circle(0% at 60% 45%)" }, { clipPath: "circle(110% at 60% 45%)" }], 650],
   obturador: [[{ clipPath: "circle(0%)" }, { clipPath: "circle(72%)" }], 950, 300],
-  // Los ojos del lémur se abren
-  ojo: [[{ scale: "1 0" }, { scale: "1 1.15", offset: .7 }, { scale: "1 1" }], 420, 160],
   suave: [[{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], 320],
 };
 const SITIO = [
   [".hero h1 span, .banda h1, .encab h1, .cat-t h1, .pro-h h1, .port-h h1, .acc-f h1, .cierre h2, .tit h2, .nota-b h1", "titular"],
-  [".hero-f", "portada"], [".obt-cola", "cola"], [".obt-foto", "obturador"], [".hero-sel .ojo, .pl li .ojo, .linea .ojo", "ojo"],
+  [".hero-f", "portada"], [".obt-cola", "cola"], [".obt-foto", "obturador"],
   [".prop-img, .pl-i, .produ-i, .servs-i, .curso-i, .cli-f .foto, .ag-f a, .gal > button, .gal-f figure > button, .vid-p", "destapa"],
   [".pl h2, .adic .pl-p, .franja i, .medidor i", "barra"],
   [".hero-t p, .hero-t .fila, .banda p, .busca, .encab > p, .encab .chips, .encab > .btn, .tit .enl, .prop-t, .produ h3, .produ p, .servs article > div:last-child, .agentes article > div:first-child, .fms, .pl .pl-p, .pl .btn, .cierre .btn, .port-g > div:first-child > :not(h1), .pro-g > div:first-child > :not(h1), .lista-s article, .curso h3, .curso h3 + p, .caja-v, .caja-v + article, .datos > div, .acc-f form, .acc-f .nota, .acc-d, .wiz form, .resu", "sube"],

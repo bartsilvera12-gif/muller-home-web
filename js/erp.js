@@ -21,7 +21,7 @@ const reemplazar = (lista, nueva) => lista.splice(0, lista.length, ...nueva);
 const fotos = (l, titulo) => l.map((f, i) => registrarFoto(f, `${titulo}, foto ${i + 1}`)).filter(Boolean);
 
 // Quien publicó desde su cuenta. Un dueño particular se ve en su propiedad, pero no entre las inmobiliarias.
-const celular = t => { const n = String(t || "").replace(/\D/g, ""); return n.startsWith("0") ? "595" + n.slice(1) : n.length === 9 ? "595" + n : n; };
+export const celular = t => { const n = String(t || "").replace(/\D/g, ""); return n.startsWith("0") ? "595" + n.slice(1) : n.length === 9 ? "595" + n : n; };
 function anunciante(a) {
   const id = limpio(a?.id); if (!id) return "";
   const inmo = limpio(a.inmobiliaria);

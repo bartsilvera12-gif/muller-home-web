@@ -9,9 +9,13 @@ const publicaciones = n => `${n} ${n === 1 ? "publicación" : "publicaciones"}`;
 export function pagina(d) {
   if (D !== d) { D = d; L = d.perfil.logo || null; }
   const a = d.agentes || [];
-  return `<section class="ancho encab"><h1>Mi inmobiliaria</h1><p>${d.perfil.asociada ? "Tu perfil se ve en Inmobiliarias asociadas." : "Todavía no figurás en Inmobiliarias asociadas. Completá tu perfil: Muller Home lo revisa y lo activa."}</p></section>
-<form class="ancho carga corta" data-f="perfil"><h2>Perfil</h2><div class="fila" id="logo-c">${verLogo()}</div><label>Descripción<textarea name="descripcion" rows="4" maxlength="600" placeholder="Qué zonas trabajan y qué tipo de propiedades">${esc(d.perfil.descripcion || "")}</textarea></label><p role="alert" class="acc-e"></p><button class="btn vi">Guardar perfil</button></form>
-<section class="ancho sec"><div class="tit"><h2>Agentes</h2><button class="btn am" data-a="agente">${ico("mas")} Agregar agente</button></div>${a.length ? `<ul class="arch equipo-m">${a.map(x => `<li><span class="nom">${esc(x.nombre)}<small>${publicaciones(x.publicaciones)}. ${esc(x.email)}. ${esc(x.telefono || "")}${x.activo ? "" : ". Sin acceso"}</small></span><button class="btn li" data-a="agente" data-id="${x.id}">${x.activo ? "Editar" : "Volver a dar acceso"}</button></li>`).join("")}</ul>` : "<p>Todavía no agregaste agentes. Cada uno entra con su cuenta, carga sus propiedades y vos las ves todas en Mis propiedades.</p>"}</section>`;
+  return `<section class="encab gal-h"><div><h1>Mis agentes</h1><p>${a.length ? "Cada uno entra con su cuenta. Vos ves todas sus propiedades, clientes y mensajes." : "Todavía no agregaste agentes. Cada uno entra con su cuenta, carga sus propiedades y vos las ves todas en Mis propiedades."}</p></div><button class="btn am" data-a="agente">${ico("mas")} Agregar agente</button></section>
+<ul class="arch equipo-m">${a.map(x => `<li><span class="nom">${esc(x.nombre)}<small>${publicaciones(x.publicaciones)}. ${esc(x.email)}. ${esc(x.telefono || "")}${x.activo ? "" : ". Sin acceso"}</small></span><button class="btn li" data-a="agente" data-id="${x.id}">${x.activo ? "Editar" : "Volver a dar acceso"}</button></li>`).join("")}</ul>`;
+}
+/** Lo que se ve en Inmobiliarias asociadas. Va en Mi perfil. */
+export function perfil(d) {
+  if (D !== d) { D = d; L = d.perfil.logo || null; }
+  return `<form class="carga corta" data-f="perfil"><h2>Perfil público</h2><p>${d.perfil.asociada ? "Se ve en Inmobiliarias asociadas." : "Todavía no figurás en Inmobiliarias asociadas. Completalo: Muller Home lo revisa y lo activa."}</p><div class="fila" id="logo-c">${verLogo()}</div><label>Descripción<textarea name="descripcion" rows="4" maxlength="600" placeholder="Qué zonas trabajan y qué tipo de propiedades">${esc(d.perfil.descripcion || "")}</textarea></label><p role="alert" class="acc-e"></p><button class="btn vi">Guardar perfil</button></form>`;
 }
 const dibujarLogo = () => { const c = $("#logo-c"); if (c) c.innerHTML = verLogo(); };
 export const quitarLogo = () => { L = null; dibujarLogo(); };
@@ -26,7 +30,8 @@ export async function guardarPerfil(f) {
   catch (e) { if (vencida(e)) return; err.textContent = e.message; }
   b.disabled = false;
 }
-export function fichaAgente(id) {
+export function fichaAgente(id, d) {
+  if (D !== d) { D = d; L = d.perfil.logo || null; }
   const x = D.agentes.find(a => a.id === id), v = k => esc(x?.[k] || "");
   modal(`<form class="caja" data-f="agente" data-id="${v("id")}"><button type="button" class="cerrar" data-a="cerrar" aria-label="Cerrar">${ico("x")}</button><h2>${!x ? "Agregar agente" : x.activo ? "Editar agente" : "Volver a dar acceso"}</h2><p>${!x ? "Le creamos una cuenta y una contraseña para que se la pases." : x.activo ? "Su nombre y teléfono se ven en las propiedades que publica." : "Se genera una contraseña nueva. Las propiedades que pasaron a tu cuenta quedan en tu cuenta."}</p>
 <label>Nombre y apellido<input name="nombre" required minlength="2" maxlength="120" value="${v("nombre")}"></label><label>Correo electrónico<input type="email" name="email" required maxlength="160" value="${v("email")}"></label><label>Teléfono<input type="tel" name="telefono" required minlength="6" maxlength="30" value="${v("telefono")}"></label><p role="alert" class="acc-e"></p>

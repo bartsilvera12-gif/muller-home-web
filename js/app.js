@@ -1,6 +1,6 @@
 import { S, guardar, irA, $, $$, toast } from "./nucleo.js";
 import { cargarErp } from "./erp.js";
-import * as P from "./publico.js"; import * as C from "./portal.js"; import * as M from "./publicar.js"; import * as Q from "./equipo.js";
+import * as P from "./publico.js"; import * as C from "./portal.js"; import * as M from "./publicar.js"; import * as Q from "./equipo.js"; import * as N from "./panel.js"; import * as R from "./reservar.js";
 import { fotoPortada } from "./escenas.js"; import { entrar } from "./entrada.js"; import { cerca, montarMapa, resaltar } from "./mapa.js"; import { idDeRuta } from "./ruta.mjs";
 const app = $("#app"), TIT = { "": "Inicio", propiedades: "Propiedades", propiedad: "Propiedad", inmobiliarias: "Inmobiliarias", inmobiliaria: "Inmobiliaria", noticias: "Noticias", noticia: "Noticias", acceso: "Ingresar", olvide: "Pedir contraseña", cuenta: "Crear cuenta", portal: "Mi cuenta" };
 // Direcciones de antes, que pueden estar compartidas
@@ -12,7 +12,7 @@ export function pintar() {
   if (r === "propiedad" && a && conHash) history.replaceState(null, "", P.direccionDe(a)); // enlaces de antes: #/propiedad/<código>
   else if (conHash && location.pathname !== "/") history.replaceState(null, "", "/" + location.hash);
   if (VIEJAS[r]) return irA("#/" + VIEJAS[r]); document.title = r === "propiedad" && P.tituloDe(a) || `${TIT[r] || "Página no encontrada"} · Muller Home`; document.body.dataset.zona = r;
-  if (r === "publicar") return irA(P.conSesion() ? "#/portal/cargar" : "#/cuenta");
+  if (r === "publicar") return irA(P.conSesion() ? "#/portal/publicar" : "#/cuenta");
   if (r === "acceso") return app.innerHTML = P.acceso(); if (r === "olvide") return app.innerHTML = P.olvide(); if (r === "cuenta") return app.innerHTML = P.cuentaNueva(a); if (r === "portal") { const h = location.hash; return C.abrir(app, a, b, q, () => location.hash === h); }
   const v = { "": P.inicio, propiedades: () => P.propiedades(q), propiedad: () => P.propiedad(a), inmobiliarias: P.inmobiliarias, inmobiliaria: () => P.inmobiliaria(a, q), noticias: P.noticias, noticia: () => P.noticia(a) }[r];
   app.innerHTML = P.marco(r, v ? v() : P.noHay("No encontramos esa página", "", "Ir al inicio")); P.contar(); montarMapa();
@@ -46,9 +46,11 @@ const ACC = {
   vista: d => { P.ponerFiltro("vista", d.id); if (d.subir) $("#res").scrollIntoView(); }, cerca: (d, b) => cerca(b), cerrarzona: () => $(".mapa-r")?.remove(), explora: d => P.explora(d.k, d.id), limpiar: () => { history.replaceState(null, "", "#/propiedades"); const abierto = $("#mas") && !$("#mas").hidden; repintar(); P.abrirMas(abierto); }, mas: () => P.abrirMas($("#mas").hidden),
   visor: d => P.visor(lista(d), d.i), mover: d => P.mover(d.i), video: d => P.video(lista(d), d.t), pausa: () => P.pausa(), visita: d => P.visita(d.id), paso: d => P.irPaso(d.i),
   compartir: async () => { try { if (navigator.share) await navigator.share({ title: document.title, url: location.href }); else { await navigator.clipboard.writeText(location.href); toast("Enlace copiado"); } } catch (e) { if (e.name !== "AbortError") toast("No se pudo copiar el enlace"); } },
-  agente: d => Q.fichaAgente(d.id), quitaragente: (d, b) => Q.quitar(d.id, b, pintar), copiar: () => Q.copiar(), quitarlogo: () => Q.quitarLogo(),
+  rmes: d => R.mes(d.id), rdia: d => R.dia(d.id), rhora: d => R.hora(d.id), rdias: () => R.reintentarDias(), rplan: d => R.elegirPlan(d.id), rpaso: d => R.irPaso(d.i), rcancelar: (d, b) => R.cancelar(d.id, b, pintar),
+  cliente: d => N.fichaCliente(C.datos(), d.id, d.de), borrarcliente: (d, b) => N.borrarCliente(d.id, b, pintar), leido: (d, b) => N.leido(C.datos(), d.id, !!d.v, b, pintar),
+  agente: d => Q.fichaAgente(d.id, C.datos()), quitaragente: (d, b) => Q.quitar(d.id, b, pintar), copiar: () => Q.copiar(), quitarlogo: () => Q.quitarLogo(),
   retirar: (d, b) => M.retirar(d.id, b, pintar), fquitar: d => M.quitarFoto(+d.i), fportada: d => M.portada(+d.i), miubic: (d, b) => M.miUbicacion(b), sinpunto: () => M.sinPunto(),
-  verclave: (d, b) => P.verClave(b), salir: () => C.salir(), pedirplan: (d, b) => C.pedirPlan(d.id, b), pedirpub: (d, b) => C.pedirPublicacion(d.id, b), reintentar: () => { C.reintentar(); pintar(); }, ptab: d => C.ptab(d), ptodas: () => C.todas(), psel: () => C.elegidas(), pver: d => P.visor(C.fotosActuales(), d.i),
+  verclave: (d, b) => P.verClave(b), salir: () => C.salir(), pedirpub: (d, b) => C.pedirPublicacion(d.id, b), reintentar: () => { C.reintentar(); pintar(); }, ptab: d => C.ptab(d), ptodas: () => C.todas(), psel: () => C.elegidas(), pver: d => P.visor(C.fotosActuales(), d.i),
 };
 document.addEventListener("click", e => {
   P.cerrarDes(e.target);
@@ -59,13 +61,13 @@ document.addEventListener("submit", e => {
   e.preventDefault(); const f = e.target, k = f.dataset.f, d = new FormData(f);
   if (k === "filtros") { P.leerFiltros(); P.cerrarDes(); P.abrirMas(false); if (innerWidth <= 960) $("#res").scrollIntoView({ behavior: "smooth" }); }
   else if (k === "buscar") { const q = new URLSearchParams([...d].filter(x => x[1])); const h = "#/propiedades?" + q; if (location.hash === h) pintar(); else location.hash = h; }
-  else if (k === "wiz") P.avanzar(f); else if (k === "visita") P.enviarVisita(f); else if (k === "acceso") C.ingresar(f); else if (k === "cuenta") C.registrar(f); else if (k === "olvide") C.olvide(f, x => { app.innerHTML = P.enviado(x); $("#contenido").focus(); }); else if (k === "carga") M.enviar(f); else if (k === "perfil") Q.guardarPerfil(f); else if (k === "agente") Q.guardarAgente(f, e.submitter, pintar);
+  else if (k === "wiz") P.avanzar(f); else if (k === "visita") P.enviarVisita(f); else if (k === "acceso") C.ingresar(f); else if (k === "cuenta") C.registrar(f); else if (k === "olvide") C.olvide(f, x => { app.innerHTML = P.enviado(x); $("#contenido").focus(); }); else if (k === "carga") M.enviar(f); else if (k === "perfil") Q.guardarPerfil(f); else if (k === "reserva") R.avanzar(f); else if (k === "cliente") N.guardarCliente(f, pintar); else if (k === "datos") N.guardarDatos(f, pintar); else if (k === "agente") Q.guardarAgente(f, e.submitter, pintar);
 });
-document.addEventListener("input", e => { if ("precio" in e.target.dataset) P.escribirPrecio(e.target); if (e.target.closest("[data-f=filtros]")) P.leerFiltros(); const c = e.target.closest("[data-f=calc]"); if (c) P.calcular(c); const w = e.target.closest("[data-f=wiz]"); if (w) P.elegir(w); const m = e.target.closest("[data-f=carga]"); if (m && e.target.type !== "file") M.tomar(m); });
-document.addEventListener("change", e => { const t = e.target, d = t.dataset; if (d.fil) P.ponerFiltro(d.fil, t.value); if (d.psel) C.elegir(d.psel); if (t.name === "archivos") M.subirFotos(t); if (t.name === "logo") Q.subirLogo(t); });
+document.addEventListener("input", e => { if ("precio" in e.target.dataset) P.escribirPrecio(e.target); if (e.target.closest("[data-f=filtros]")) P.leerFiltros(); const c = e.target.closest("[data-f=calc]"); if (c) P.calcular(c); const w = e.target.closest("[data-f=wiz]"); if (w) P.elegir(w); const m = e.target.closest("[data-f=carga]"); if (m && e.target.type !== "file") M.tomar(m); const r = e.target.closest("[data-f=reserva]"); if (r) R.tomar(r); if ("cli" in e.target.dataset) N.buscar(e.target.value); });
+document.addEventListener("change", e => { const t = e.target, d = t.dataset; if (d.fil) P.ponerFiltro(d.fil, t.value); if (d.psel) C.elegir(d.psel); if (t.name === "archivos") M.subirFotos(t); if (t.name === "logo") Q.subirLogo(t); if (t.name === "comprobante") R.pagar(t, pintar); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { const d = $(".des[open]"); if (d) { d.open = false; d.firstElementChild.focus(); } } if ($("#vis-f")?.isConnected && $("#modal").open) { if (e.key === "ArrowRight") P.mover(1); if (e.key === "ArrowLeft") P.mover(-1); } });
 let x0; document.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true }); document.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0; if ($("#vis-f") && $("#modal").open && Math.abs(dx) > 40) P.mover(dx < 0 ? 1 : -1); });
 document.addEventListener("mouseover", e => { const p = e.target.closest?.(".res .prop a, .zona .mini"); resaltar(p && idDeRuta(p.pathname)); });
 // Si el ERP trae novedades se redibuja, salvo que haya un formulario o una ventana en uso
-await cargarErp(() => { if (!$("#modal").open && !$("#wiz") && !document.activeElement?.matches("input, select, textarea")) repintar(); });
+await cargarErp(() => { if (!$("#modal").open && !$("#wiz") && !$("#pub-w") && !document.activeElement?.matches("input, select, textarea")) repintar(); });
 pintar(); entrar();

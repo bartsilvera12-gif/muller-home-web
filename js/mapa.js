@@ -43,7 +43,7 @@ const pin = (p, pos = "") => `<a class="pin" href="${rutaPropiedad(p)}" data-pin
 const pastilla = p => `<button type="button" class="pinp" data-pin="${p.id}" aria-label="${esc(p.titulo)}, ${precio(p)}. Ver resumen">${corto(p)}</button>`;
 const esquema = ps => `<svg viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"><rect width="800" height="800" fill="#EFEFF4"/><path d="M0 0H330Q250 160 300 300T180 560T240 800H0Z" fill="#C5C5D7"/><path d="M640 90q90-30 140 40t-10 140-120 0-10-180Z" fill="#C5C5D7"/><g fill="none" stroke="#FEFEFE"><path stroke-width="16" d="M300 330L800 420M420 0Q400 400 560 800M250 620Q500 520 800 600"/><path stroke-width="7" d="M320 120L800 260M340 220L640 800M620 0L700 800M260 720L800 700M520 0L480 800"/></g></svg>${ps.map(p => pin(p, `style="left:${p.x}%;top:${p.y}%;transform:translate(-50%,-100%)"`)).join("")}<small>Mapa esquemático</small>`;
 /** Hueco del mapa. El mapa real se monta después con montarMapa(). */
-export const mapa = ps => `<div class="mapa" role="region" aria-label="Mapa de ubicaciones" data-ids="${ps.map(p => p.id).join()}"><p class="mapa-c"><img src="marca/ojos.svg" alt="" width="64">Cargando mapa</p></div>`;
+export const mapa = ps => `<div class="mapa" role="region" aria-label="Mapa de ubicaciones" data-ids="${ps.map(p => p.id).join()}"><p class="mapa-c">Cargando mapa</p></div>`;
 
 // En la vista de mapa el catálogo muestra al costado lo que entra en pantalla y el resumen de lo que se toca
 let alMover = () => {}, alElegir = () => {}, amplio = false;
