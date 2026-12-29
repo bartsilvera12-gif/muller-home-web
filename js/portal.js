@@ -25,7 +25,7 @@ const nav = () => D ? secciones().map(([h, t]) => `<a href="#/${h}" ${location.h
 const marco = html => `<header class="cab"><a class="placa" href="#/portal" aria-label="Mi cuenta"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a><nav id="nav" aria-label="Mi cuenta">${nav()}<a class="solo-movil" href="#/">Ver propiedades</a><a class="solo-movil" href="#/acceso" data-a="salir">Salir</a></nav><div class="cab-acc"><a class="cab-link" href="#/">Ver propiedades</a><a class="cab-link" href="#/acceso" data-a="salir">Salir</a>${D?.plan ? `<a class="btn am" href="#/portal/contratar?plan=${esc(D.plan.id)}">Contratar</a>` : ""}<button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header><main id="contenido" tabindex="-1" class="portal">${html}</main>${franja}`;
 
 const ingresarCon = async (form, datos, haciendo) => {
-  const b = form.querySelector("button"), err = form.querySelector("[role=alert]"), antes = b.textContent; if (b.disabled) return;
+  const b = form.querySelector(".btn"), err = form.querySelector("[role=alert]"), antes = b.textContent; if (b.disabled) return;
   b.disabled = true; b.textContent = haciendo; err.textContent = "";
   try { const { token: t } = await pedir("POST", datos); localStorage.setItem(CLAVE, t); D = null; location.hash = "#/portal"; }
   catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = antes; }

@@ -48,7 +48,7 @@ const ACC = {
   compartir: async () => { try { if (navigator.share) await navigator.share({ title: document.title, url: location.href }); else { await navigator.clipboard.writeText(location.href); toast("Enlace copiado"); } } catch (e) { if (e.name !== "AbortError") toast("No se pudo copiar el enlace"); } },
   agente: d => Q.fichaAgente(d.id), quitaragente: (d, b) => Q.quitar(d.id, b, pintar), copiar: () => Q.copiar(), quitarlogo: () => Q.quitarLogo(),
   retirar: (d, b) => M.retirar(d.id, b, pintar), fquitar: d => M.quitarFoto(+d.i), fportada: d => M.portada(+d.i), miubic: (d, b) => M.miUbicacion(b), sinpunto: () => M.sinPunto(),
-  salir: () => C.salir(), pedirplan: (d, b) => C.pedirPlan(d.id, b), pedirpub: (d, b) => C.pedirPublicacion(d.id, b), reintentar: () => { C.reintentar(); pintar(); }, ptab: d => C.ptab(d), ptodas: () => C.todas(), psel: () => C.elegidas(), pver: d => P.visor(C.fotosActuales(), d.i),
+  verclave: (d, b) => P.verClave(b), salir: () => C.salir(), pedirplan: (d, b) => C.pedirPlan(d.id, b), pedirpub: (d, b) => C.pedirPublicacion(d.id, b), reintentar: () => { C.reintentar(); pintar(); }, ptab: d => C.ptab(d), ptodas: () => C.todas(), psel: () => C.elegidas(), pver: d => P.visor(C.fotosActuales(), d.i),
 };
 document.addEventListener("click", e => {
   P.cerrarDes(e.target);
