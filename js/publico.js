@@ -268,9 +268,9 @@ export const enviado = correo => entradaPortal("Pedido enviado", `<div class="ac
 const VISIBLE = "En las propiedades que publiques se ven tu nombre y tu teléfono.";
 const CUENTAS = [
   ["busca", "Busco propiedad", "Guardás las que te gustan y las ves desde cualquier dispositivo.", "Nombre y apellido", ""],
-  ["dueno", "Dueño particular", "Publicás tu propiedad para venderla o alquilarla.", "Nombre y apellido", VISIBLE],
-  ["agente", "Agente independiente", "Publicás tu cartera y contratás producción para tus propiedades.", "Nombre y apellido", VISIBLE],
-  ["inmobiliaria", "Inmobiliaria", "Publicás la cartera de tu agencia y contratás producción.", "Nombre de la inmobiliaria", VISIBLE],
+  ["dueno", "Dueño particular", "Con un plan, publicás tu propiedad y descargás sus fotos y videos.", "Nombre y apellido", VISIBLE],
+  ["agente", "Agente independiente", "Con un plan, publicás tu cartera y descargás tus fotos y videos.", "Nombre y apellido", VISIBLE],
+  ["inmobiliaria", "Inmobiliaria", "Con un plan, publicás la cartera de tu agencia y descargás sus fotos y videos.", "Nombre de la inmobiliaria", VISIBLE],
 ];
 /** Primero qué es la persona y después sus datos: #/cuenta y #/cuenta/<tipo> */
 export function cuentaNueva(tipo) {

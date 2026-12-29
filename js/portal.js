@@ -1,5 +1,5 @@
-/* Portal de clientes. La cuenta gratis se crea acá mismo y cada tipo ve lo suyo: quien busca, sus guardadas; el dueño, sus propiedades;
-   agentes e inmobiliarias, además, los planes (ver también js/publicar.js). Cuando Muller Home lo acepta en el ERP
+/* Portal de clientes. La cuenta gratis se crea acá mismo y cada tipo ve lo suyo: quien busca, sus guardadas; dueños, agentes
+   e inmobiliarias, sus entregas, los planes y sus propiedades (js/publicar.js). Para cargar propiedades hace falta un plan o que el equipo lo habilite. Cuando Muller Home lo acepta en el ERP
    (Fotografía › Clientes y entregas), el cliente descarga lo que incluye su plan, en calidad original. Los enlaces a los archivos vienen firmados y vencen a las 6 horas. */
 import { S, guardar, irA, esc, $, fecha, peso, ojo, ico, toast, bajar, zip } from "./nucleo.js";
 import { BASE, enviarErp } from "./erp.js"; import { PRODUCCIONES } from "./datos.js";
@@ -19,9 +19,10 @@ export async function pedir(metodo, cuerpo, sub = "") {
 }
 const publica = () => D.tipo !== "busca";
 // La primera es la que se abre al entrar
-const secciones = () => [...(D.plan ? [["portal", "Mis entregas"]] : []), ...(D.ve_planes ? [["portal/planes", "Planes"]] : []), ...(publica() ? [["portal/propiedades", "Mis propiedades"]] : []), ...(D.tipo === "inmobiliaria" ? [["portal/equipo", "Mi inmobiliaria"]] : []),
+const entrega = () => D.plan || D.entregas.length;
+const secciones = () => [...(D.ve_planes ? (e => entrega() ? e : e.reverse())([["portal/entregas", "Mis entregas"], ["portal/planes", "Planes"]]) : entrega() ? [["portal/entregas", "Mis entregas"]] : []), ...(publica() ? [["portal/propiedades", "Mis propiedades"]] : []), ...(D.tipo === "inmobiliaria" ? [["portal/equipo", "Mi inmobiliaria"]] : []),
   ...(D.ve_planes ? [["portal/servicios", "Servicios"], ...(PRODUCCIONES.length ? [["portal/producciones", "Producciones"]] : [])] : []), ["portal/guardadas", "Guardadas"]];
-const nav = () => D ? secciones().map(([h, t]) => `<a href="#/${h}" ${location.hash === "#/" + h || h !== "portal" && location.hash.startsWith("#/" + h) || h === "portal/propiedades" && location.hash.startsWith("#/portal/cargar") || h === secciones()[0][0] && location.hash === "#/portal" ? 'aria-current="page"' : ""}>${t}</a>`).join("") : "";
+const nav = () => D ? secciones().map(([h, t]) => `<a href="#/${h}" ${location.hash === "#/" + h || h !== "portal" && location.hash.startsWith("#/" + h) || h === "portal/propiedades" && location.hash.startsWith("#/portal/cargar") || h === "portal/entregas" && location.hash.startsWith("#/portal/galeria") || h === secciones()[0][0] && location.hash === "#/portal" ? 'aria-current="page"' : ""}>${t}</a>`).join("") : "";
 const marco = html => `<header class="cab"><a class="placa" href="#/portal" aria-label="Mi cuenta"><img src="marca/imagotipo-horizontal.svg" alt="Muller Home" width="184" height="54"></a><nav id="nav" aria-label="Mi cuenta">${nav()}<a class="solo-movil" href="#/">Ver propiedades</a><a class="solo-movil" href="#/acceso" data-a="salir">Salir</a></nav><div class="cab-acc"><a class="cab-link" href="#/">Ver propiedades</a><a class="cab-link" href="#/acceso" data-a="salir">Salir</a>${D?.plan ? `<a class="btn am" href="#/portal/contratar?plan=${esc(D.plan.id)}">Contratar</a>` : ""}<button class="hamb" data-a="menu" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${ico("menu", 26)}</button></div></header><main id="contenido" tabindex="-1" class="portal">${html}</main>${franja}`;
 
 const ingresarCon = async (form, datos, haciendo) => {
@@ -59,8 +60,10 @@ export async function abrir(app, sub, id, q, vigente) {
   const comercial = ["planes", "servicios", "producciones", "contratar"];
   if (!D.ve_planes && comercial.includes(sub) || !publica() && ["propiedades", "cargar"].includes(sub)) return irA("#/portal");
   if (sub === "equipo" && D.tipo !== "inmobiliaria") return irA("#/portal");
-  const v = { equipo: () => Q.pagina(D), propiedades: () => M.lista(D), cargar: () => M.formulario(D, id), guardadas, galeria: () => galeria(id), servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => D.plan ? P.contratar(q) : planes(), planes }[sub];
-  app.innerHTML = marco((v || (D.plan ? lista : D.ve_planes ? planes : publica() ? () => M.lista(D) : guardadas))()); M.montar();
+  if (sub === "cargar" && D.puede_publicar === false) return irA("#/portal/propiedades");
+  if (sub === "entregas" && !D.ve_planes && !entrega()) return irA("#/portal");
+  const v = { entregas: () => lista(), equipo: () => Q.pagina(D), propiedades: () => M.lista(D), cargar: () => M.formulario(D, id), guardadas, galeria: () => galeria(id), servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => D.plan ? P.contratar(q) : planes(), planes }[sub];
+  app.innerHTML = marco((v || (entrega() ? lista : D.ve_planes ? planes : publica() ? () => M.lista(D) : guardadas))()); M.montar();
 }
 // La primera vez en este dispositivo se suman las que ya tenía guardadas; después manda la cuenta
 async function juntarFavoritas() {
@@ -80,7 +83,7 @@ const miPlan = p => `<section class="ancho"><div class="mi-plan"><div>${formatos
 const pedido = () => paquetes().find(p => p.id === D.plan_pedido);
 const boton = p => p.id === D.plan?.id ? `<p class="pl-e">Es tu plan actual</p>` : p.id === D.plan_pedido ? `<p class="pl-e">Solicitud enviada</p>` : `<button class="btn vi" data-a="pedirplan" data-id="${esc(p.id)}">Solicitar ${esc(p.nombre)}</button>`;
 const pedidas = new Set, botonPub = p => pedidas.has(p.id) ? `<p class="pl-e">Solicitud enviada</p>` : `<button class="btn vi" data-a="pedirpub" data-id="${esc(p.id)}">Solicitar ${esc(p.nombre)}</button>`;
-const planes = () => { const l = paquetes(), s = pedido(), pub = publicaciones(); return `<section class="ancho encab"><h1>${D.plan ? "Planes" : `Hola, ${esc(D.cliente)}`}</h1><p>${s ? `Recibimos tu solicitud de <strong>${esc(s.nombre)}</strong>. Te contactamos para confirmarla y, cuando la aceptemos, lo vas a ver acá.` : D.pedido_rechazado ? "No pudimos aceptar tu última solicitud. Escribinos o elegí otro plan." : D.plan ? `Hoy tenés <strong>${esc(D.plan.nombre)}</strong>. Si querés cambiar, elegí otro y mandanos la solicitud.` : "Tu cuenta está lista. Elegí un plan y mandanos la solicitud: cuando la aceptemos, acá vas a ver y descargar tus fotos y videos."}</p></section>
+const planes = () => { const l = paquetes(), s = pedido(), pub = publicaciones(); return `<section class="ancho encab"><h1>${D.plan ? "Planes" : `Hola, ${esc(D.cliente)}`}</h1><p>${s ? `Recibimos tu solicitud de <strong>${esc(s.nombre)}</strong>. Te contactamos para confirmarla y, cuando la aceptemos, lo vas a ver acá.` : D.pedido_rechazado ? "No pudimos aceptar tu última solicitud. Escribinos o elegí otro plan." : D.plan ? `Hoy tenés <strong>${esc(D.plan.nombre)}</strong>. Si querés cambiar, elegí otro y mandanos la solicitud.` : `Tu cuenta está lista. Elegí un plan y mandanos la solicitud: cuando la aceptemos, vas a poder ${publica() ? "cargar propiedades y " : ""}descargar tus fotos y videos.`}</p></section>
 ${pub.length ? `<section class="ancho"><h2>Producción</h2></section>` : ""}<section class="ancho pls">${l.slice(0, 3).map((p, i, x) => plan(p, i, x, boton)).join("")}</section>${l.length > 3 ? `<section class="ancho pls dos-p">${l.slice(3).map((p, i, x) => plan(p, i, x, boton)).join("")}</section>` : ""}${adicional()}
 ${pub.length ? `<section class="ancho sec"><h2>Publicación de inmuebles</h2><div class="pls">${pub.map(p => plan(p, 0, [p], botonPub)).join("")}</div></section>` : ""}`; };
 /** Los planes de publicación no cambian el plan del cliente: el pedido entra al CRM, como una contratación. */
@@ -94,18 +97,18 @@ export async function pedirPlan(id, b) {
   try { await pedir("PUT", { plan: id }); D.plan_pedido = id; D.pedido_rechazado = false; $("#contenido").innerHTML = planes(); scrollTo(0, 0); $("#contenido").focus({ preventScroll: true }); toast("Solicitud enviada"); }
   catch (e) { if (e.status === 401) { olvidar(); location.hash = "#/acceso"; } toast(e.message); b.disabled = false; b.textContent = antes; }
 }
-const lista = () => `<section class="ancho encab"><h1>Hola, ${esc(D.cliente)}</h1><p>${D.entregas.length ? "Elegí una entrega para ver y descargar tu material." : "Todavía no hay entregas publicadas. Te avisamos cuando tu material esté listo."}</p></section>
+const lista = () => !entrega() ? `<section class="ancho nada"><h1>Mis entregas</h1><p>${D.plan_pedido ? "Recibimos tu solicitud de plan. Cuando la aceptemos y tu material esté listo, acá vas a ver y descargar tus fotos y videos." : "Acá vas a ver y descargar las fotos y videos que hagamos de tus propiedades. Para empezar, elegí un plan."}</p><a class="btn am" href="#/portal/planes">Ver planes</a></section>` : `<section class="ancho encab"><h1>Hola, ${esc(D.cliente)}</h1><p>${D.entregas.length ? "Elegí una entrega para ver y descargar tu material." : "Todavía no hay entregas publicadas. Te avisamos cuando tu material esté listo."}</p></section>
 <section class="ancho sec"><div class="grilla tres">${D.entregas.map(e => `<a class="produ" href="#/portal/galeria/${e.id}"><div class="produ-i">${portada(e)}</div><h3>${esc(e.titulo)}</h3><p>${esc(resumen(e))}</p></a>`).join("")}</div></section>${D.plan ? miPlan(D.plan) : ""}`;
 const actual = () => D?.entregas.find(e => e.id === G.id);
 const de = tipo => actual().archivos.filter(a => a.tipo === tipo);
 function galeria(id) {
-  const e = D.entregas.find(x => x.id === id); if (!e) return noHay("No encontramos esa entrega", "portal", "Volver a mis entregas");
+  const e = D.entregas.find(x => x.id === id); if (!e) return noHay("No encontramos esa entrega", "portal/entregas", "Volver a mis entregas");
   G = { id, tab: TIPOS.find(([k]) => e.archivos.some(a => a.tipo === k))?.[0], sel: new Set }; return `<div id="gal">${cuerpo()}</div>`;
 }
 function cuerpo() {
   const e = actual(), fotos = de("foto"), videos = de("video");
   const archivos = l => `<ul class="arch">${l.map(a => `<li><span class="nom">${esc(a.nombre)}<small>${peso(a.bytes)}</small></span><a class="btn am" href="${esc(a.descarga)}" download aria-label="Descargar ${esc(a.nombre)}">${ico("bajar")} Descargar</a></li>`).join("")}</ul>`;
-  return `<section class="ancho encab gal-h"><div><a class="volver" href="#/portal">${ico("atras", 16)} Mis entregas</a><h1>${esc(e.titulo)}</h1><p>${esc([e.servicio, e.lugar].filter(Boolean).join(" · "))}</p><p>${esc(resumen(e))}</p></div>${fotos.length ? `<button class="btn am" data-a="ptodas">${ico("bajar")} Descargar ${fotos.length === 1 ? "la foto" : "todas las fotos"}</button>` : ""}</section>
+  return `<section class="ancho encab gal-h"><div><a class="volver" href="#/portal/entregas">${ico("atras", 16)} Mis entregas</a><h1>${esc(e.titulo)}</h1><p>${esc([e.servicio, e.lugar].filter(Boolean).join(" · "))}</p><p>${esc(resumen(e))}</p></div>${fotos.length ? `<button class="btn am" data-a="ptodas">${ico("bajar")} Descargar ${fotos.length === 1 ? "la foto" : "todas las fotos"}</button>` : ""}</section>
 <div class="gal-bar"><div class="ancho"><div class="tabs" role="tablist">${TIPOS.map(([k, t]) => [k, t, de(k)]).filter(x => x[2].length).map(([k, t, l]) => `<button role="tab" aria-selected="${G.tab === k}" data-a="ptab" data-id="${k}">${t} · ${l.length}</button>`).join("")}</div>${G.tab === "foto" && G.sel.size ? `<button class="btn am" data-a="psel">${ico("bajar")} Descargar ${G.sel.size}</button>` : ""}</div></div>
 <section class="ancho">${G.tab === "foto" ? `<div class="gal-f">${fotos.map((a, i) => `<figure class="${G.sel.has(a.id) ? "sel" : ""}"><button data-a="pver" data-i="${i}" aria-label="Ampliar ${esc(a.nombre)}">${imagen(a, a.nombre)}</button><label class="chk"><input type="checkbox" data-psel="${a.id}" ${G.sel.has(a.id) ? "checked" : ""} aria-label="Seleccionar ${esc(a.nombre)}"><span>${ojo()}</span></label><figcaption><span class="nom">${esc(a.nombre)}</span><a class="baja" href="${esc(a.descarga)}" download aria-label="Descargar ${esc(a.nombre)}">${ico("bajar")}</a></figcaption></figure>`).join("")}</div>`
     : G.tab !== "video" ? archivos(de(G.tab)) : `<div class="gal-v">${videos.map(a => `<figure><video controls preload="metadata" playsinline src="${esc(a.ver)}"></video><figcaption><span class="nom">${esc(a.nombre)}<small>${peso(a.bytes)}</small></span><a class="btn am" href="${esc(a.descarga)}" download>${ico("bajar")} Descargar</a></figcaption></figure>`).join("")}</div>`}</section>`;
