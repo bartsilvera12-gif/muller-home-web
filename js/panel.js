@@ -24,7 +24,7 @@ export function resumen(D) {
   const p = D.publicaciones, cuantas = f => p.filter(f).length, viva = x => x.estado !== "retirada";
   const falta = p.filter(x => x.estado === "borrador" || x.estado === "rechazada").length, revision = cuantas(x => x.estado === "pendiente");
   const C = [["En la página", cuantas(x => x.en_web), "Las ve cualquiera que entre a Muller Home.", "Ver", "vi"], ["Esperan aprobación", revision, "Las está revisando Muller Home.", "Ver"], ["Sin terminar", falta, "Les faltan fotos o hay algo para corregir.", falta ? "Completar" : "Ver"], ["Retiradas", cuantas(x => !viva(x)), "Fuera de la página. Siguen guardadas.", "Ver"]];
-  const s = D.solicitudes.filter(x => ["pago_pendiente", "pago_enviado"].includes(x.estado) || x.estado === "confirmada" && Date.parse(x.fin) > Date.now()), m = sinLeer(D);
+  const s = D.solicitudes.filter(x => ["a_cotizar", "pago_pendiente", "pago_enviado"].includes(x.estado) || x.estado === "confirmada" && Date.parse(x.fin) > Date.now()), m = sinLeer(D);
   return `<section class="encab"><h1>Resumen</h1><p>${[D.tipo === "inmobiliaria" && n(D.agentes.filter(a => a.activo).length, "agente", "agentes"), n(cuantas(viva), "propiedad", "propiedades"), D.contactos.length && n(D.contactos.length, "cliente", "clientes")].filter(Boolean).join(", ")}</p></section>
 <div class="cifras-p">${C.map(([t, c, d, v, k]) => `<a class="cifra ${k || ""}" href="#/portal/propiedades"><b>${t}</b><strong class="${c ? "" : "cero"}">${c}</strong><span>${d}</span><i>${v} ${ico("flecha", 16)}</i></a>`).join("")}</div>
 ${m ? `<p class="aviso-p"><span>Tenés ${n(m, "mensaje sin leer", "mensajes sin leer")}.</span><a class="enl" href="#/portal/mensajes">Ver mensajes</a></p>` : ""}
