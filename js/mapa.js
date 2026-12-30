@@ -1,7 +1,7 @@
 /* Mapa real de OpenStreetMap dibujado con la paleta de Muller Home.
    Datos: OpenStreetMap, servidos por OpenFreeMap (sin clave). Motor: MapLibre, en /lib.
    Si no hay conexión o el equipo no soporta WebGL, queda el mapa esquemático. */
-import { esc, precio, corto, $, $$, toast } from "./nucleo.js";
+import { esc, precio, $, $$, toast } from "./nucleo.js";
 import { PROPIEDADES, UBICACION } from "./datos.js"; import { rutaPropiedad } from "./ruta.mjs";
 const V = "#3C3D7B", Y = "#FFCC29", W = "#FEFEFE", G = "#4B4B4D";
 const mezcla = (c, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * p + 254 * (1 - p)).toString(16).padStart(2, "0")).join("");
@@ -40,7 +40,8 @@ const ESTILO = {
 const TEXTOS = { "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar", "Map.Title": "Mapa", "AttributionControl.ToggleAttribution": "Ver créditos del mapa", "CooperativeGesturesHandler.WindowsHelpText": "Usá Ctrl + rueda para acercar el mapa", "CooperativeGesturesHandler.MacHelpText": "Usá ⌘ + rueda para acercar el mapa", "CooperativeGesturesHandler.MobileHelpText": "Usá dos dedos para mover el mapa" };
 
 const pin = (p, pos = "") => `<a class="pin" href="${rutaPropiedad(p)}" data-pin="${p.id}" ${pos} aria-label="${esc(p.titulo)}, ${precio(p)}"><span>${precio(p)}</span><i><img src="marca/casa.svg" alt=""></i></a>`;
-const pastilla = p => `<button type="button" class="pinp" data-pin="${p.id}" aria-label="${esc(p.titulo)}, ${precio(p)}. Ver resumen">${corto(p)}</button>`;
+// En el mapa grande abre el resumen en vez de ir a la propiedad
+const pinResumen = p => `<button type="button" class="pin" data-pin="${p.id}" aria-label="${esc(p.titulo)}, ${precio(p)}. Ver resumen"><span>${precio(p)}</span><i><img src="marca/casa.svg" alt=""></i></button>`;
 const esquema = ps => `<svg viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"><rect width="800" height="800" fill="#EFEFF4"/><path d="M0 0H330Q250 160 300 300T180 560T240 800H0Z" fill="#C5C5D7"/><path d="M640 90q90-30 140 40t-10 140-120 0-10-180Z" fill="#C5C5D7"/><g fill="none" stroke="#FEFEFE"><path stroke-width="16" d="M300 330L800 420M420 0Q400 400 560 800M250 620Q500 520 800 600"/><path stroke-width="7" d="M320 120L800 260M340 220L640 800M620 0L700 800M260 720L800 700M520 0L480 800"/></g></svg>${ps.map(p => pin(p, `style="left:${p.x}%;top:${p.y}%;transform:translate(-50%,-100%)"`)).join("")}<small>Mapa esquemático</small>`;
 /** Hueco del mapa. El mapa real se monta después con montarMapa(). */
 export const mapa = ps => `<div class="mapa" role="region" aria-label="Mapa de ubicaciones" data-ids="${ps.map(p => p.id).join()}"><p class="mapa-c">Cargando mapa</p></div>`;
@@ -66,10 +67,10 @@ function crear(lib) {
 function marcar() {
   if (alTocar) return;
   marcas.forEach(x => x.remove()); marcas = []; const grupos = [];
-  for (const p of actual) { const q = m.project(UBICACION[p.id]), g = grupos.find(g => amplio ? Math.abs(g.q.x - q.x) < 92 && Math.abs(g.q.y - q.y) < 46 : Math.hypot(g.q.x - q.x, g.q.y - q.y) < 52); g ? g.ps.push(p) : grupos.push({ q, ps: [p] }); }
+  for (const p of actual) { const q = m.project(UBICACION[p.id]), g = grupos.find(g => Math.hypot(g.q.x - q.x, g.q.y - q.y) < 52); g ? g.ps.push(p) : grupos.push({ q, ps: [p] }); }
   for (const { ps } of grupos) {
     const c = document.createElement("div"); let el;
-    if (ps.length === 1) { c.innerHTML = amplio ? pastilla(ps[0]) : pin(ps[0]); el = c.firstElementChild; if (amplio) el.addEventListener("click", () => alElegir(ps)); }
+    if (ps.length === 1) { c.innerHTML = amplio ? pinResumen(ps[0]) : pin(ps[0]); el = c.firstElementChild; if (amplio) el.addEventListener("click", () => alElegir(ps)); }
     else { el = document.createElement("button"); el.type = "button"; el.className = "grupo"; el.dataset.pin = ps.map(p => p.id).join(" "); el.textContent = ps.length; el.setAttribute("aria-label", `${ps.length} propiedades en esta zona. Acercar`); el.addEventListener("click", () => juntas(ps) ? alElegir(ps) : encuadrar(ps, true)); }
     const cx = ps.reduce((a, p) => a + UBICACION[p.id][0], 0) / ps.length, cy = ps.reduce((a, p) => a + UBICACION[p.id][1], 0) / ps.length;
     marcas.push(new gl.Marker({ element: el, anchor: ps.length === 1 ? "bottom" : "center" }).setLngLat([cx, cy]).addTo(m));
@@ -123,4 +124,4 @@ export function montarMapa() {
   if (nodo?.isConnected === false && m && !m.then) return montar(h);
   vigia = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting)) { vigia.disconnect(); montar(h); } }, { rootMargin: "500px" }); vigia.observe(h);
 }
-export const resaltar = id => { $$(".pin.on, .pinp.on, .grupo.on").forEach(x => x.classList.remove("on")); if (id) $(`[data-pin~="${id}"]`)?.classList.add("on"); };
+export const resaltar = id => { $$(".pin.on, .grupo.on").forEach(x => x.classList.remove("on")); if (id) $(`[data-pin~="${id}"]`)?.classList.add("on"); };

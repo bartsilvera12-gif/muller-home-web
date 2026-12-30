@@ -12,7 +12,6 @@ export const precio = p => gs(p.precio) + (p.op === "alquiler" ? " / mes" : p.op
 export const COT = { dolar: 0 };
 export const enUsd = p => COT.dolar && p.precio >= COT.dolar ? "USD " + Math.round(p.precio / COT.dolar).toLocaleString("es-PY") : "";
 /** Precio para el mapa: Gs. 1.950M */
-export const corto = p => p.precio >= 1e6 ? "Gs. " + (p.precio / 1e6).toLocaleString("es-PY", { maximumFractionDigits: p.precio >= 1e8 ? 0 : 1 }) + "M" : gs(p.precio);
 export const hace = f => {
   if (!f) return ""; const [a, m, d] = f.split("-"), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(a, m - 1, d)) / 864e5), mes = Math.floor(n / 30);
   return n <= 0 ? "Hoy" : n === 1 ? "Ayer" : n < 30 ? `Hace ${n} días` : n < 365 ? `Hace ${mes} ${mes === 1 ? "mes" : "meses"}` : "Hace más de un año";
