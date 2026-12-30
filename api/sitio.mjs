@@ -6,7 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { idDeRuta, operaciones, rutaPropiedad } from "../js/ruta.mjs";
 const ERP = process.env.ERP_URL || "https://mullerhome.neura.com.py";
-const OP = { venta: "En venta", alquiler: "En alquiler", temporal: "Alquiler por noche" }, POR = { venta: "", alquiler: " / mes", temporal: " / noche" };
+const OP = { venta: "En venta", alquiler: "En alquiler" }, POR = { venta: "", alquiler: " / mes" };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => "&#" + m.charCodeAt(0) + ";");
 const gs = n => "Gs. " + Math.round(n).toLocaleString("es-PY");
 const cant = (n, uno, varios) => Number(n) ? `${Number(n)} ${Number(n) === 1 ? uno : varios}` : "";

@@ -5,7 +5,7 @@ import { CARACTERISTICAS, OPS } from "./datos.js"; import { rutaPropiedad } from
 import { pedir, reintentar, vencida } from "./portal.js"; import { digitos, miles, noHay } from "./publico.js"; import { mapaPunto } from "./mapa.js";
 export const TIPOS = ["Casa", "Departamento", "Dúplex", "Terreno / lote", "Local comercial", "Oficina", "Depósito / galpón", "Quinta", "Campo / estancia", "Edificio"];
 export const DEPTOS = ["Capital", "Alto Paraguay", "Alto Paraná", "Amambay", "Boquerón", "Caaguazú", "Caazapá", "Canindeyú", "Central", "Concepción", "Cordillera", "Guairá", "Itapúa", "Misiones", "Ñeembucú", "Paraguarí", "Presidente Hayes", "San Pedro"];
-const PRECIO = { venta: "Precio en guaraníes", alquiler: "Alquiler por mes, en guaraníes", temporal: "Precio por noche, en guaraníes" };
+const PRECIO = { venta: "Precio en guaraníes", alquiler: "Alquiler por mes, en guaraníes" };
 const MAX_FOTOS = 20, MAX_PESO = 25 * 1024 ** 2;
 const mini = f => !f ? "" : f.src.replace(/-\d+\.webp$/, `-${f.anchos[0]}.webp`);
 
@@ -32,7 +32,7 @@ export function formulario(D, id = "") {
   const d = E.d, v = k => esc(d[k] || ""), campo = (k, t, a = "", valor = v(k)) => `<label>${t}<input name="${k}" value="${valor}" ${a}></label>`, num = (k, t, max) => campo(k, t, `type="number" inputmode="numeric" min="0" max="${max}"`);
   const sel = (k, t, o) => `<label>${t}<select name="${k}">${o.map(y => `<option ${d[k] === y ? "selected" : ""}>${y}</option>`).join("")}</select></label>`;
   return `<section class="ancho encab"><a class="volver" href="#/portal/propiedades">${ico("atras", 16)} Mis propiedades</a><h1>${x?.estado === "borrador" ? "Completar propiedad" : x ? "Editar propiedad" : "Cargar propiedad"}</h1><p>${x?.estado === "rechazada" ? `Para corregir: ${esc(x.motivo)}` : "La revisamos antes de publicarla. En la página se ven tu nombre y tu teléfono."}</p></section>
-<form class="ancho carga" data-f="carga"><fieldset><legend>Operación</legend><div class="opcs">${Object.entries({ venta: "Venta", alquiler: "Alquiler", temporal: "Alquiler por noche" }).map(([k, t]) => `<label class="opc"><input type="radio" name="operacion" value="${k}" ${d.operacion === k ? "checked" : ""}><span><b>${tilde()}${t}</b></span></label>`).join("")}</div></fieldset>
+<form class="ancho carga" data-f="carga"><fieldset><legend>Operación</legend><div class="opcs">${Object.entries({ venta: "Venta", alquiler: "Alquiler" }).map(([k, t]) => `<label class="opc"><input type="radio" name="operacion" value="${k}" ${d.operacion === k ? "checked" : ""}><span><b>${tilde()}${t}</b></span></label>`).join("")}</div></fieldset>
 <div class="campos">${sel("tipo", "Tipo de propiedad", TIPOS)}<label><span id="et-precio">${PRECIO[d.operacion]}</span><input name="precio" data-precio inputmode="numeric" autocomplete="off" required value="${miles(d.precio)}"></label>
 ${campo("titulo", "Título", 'required minlength="5" maxlength="120" placeholder="Ej.: Casa con patio en Villa Morra"').replace("<label>", '<label class="ancho2">')}
 ${sel("departamento", "Departamento", DEPTOS)}${campo("ciudad", "Ciudad", 'required minlength="2" maxlength="80"')}${campo("barrio", "Barrio, opcional", 'maxlength="120"')}${num("dormitorios", "Dormitorios", 99)}${num("banos", "Baños", 99)}${num("cocheras", "Cocheras", 99)}${num("m2", "Metros construidos", 1e7)}${num("terreno", "Metros de terreno", 1e9)}</div>

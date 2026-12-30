@@ -26,7 +26,7 @@ export const franja = `<div class="franja" aria-hidden="true"><i></i><i></i><i><
 export const obturador = (id, cls = "", alt = "") => `<div class="obt ${cls}"><div class="obt-foto">${foto(id, alt, "", false)}</div><img class="obt-cola" src="marca/cola.svg" alt=""></div>`;
 
 const PIE = [
-  ["Propiedades", [["propiedades?op=venta", "Comprar"], ["propiedades?op=alquiler", "Alquilar"], ["propiedades?op=temporal", "Por noche"], ["propiedades?vista=mapa", "Ver en el mapa"], ["propiedades?favs=1", "Guardadas"]]],
+  ["Propiedades", [["propiedades?op=venta", "Comprar"], ["propiedades?op=alquiler", "Alquilar"], ["propiedades?vista=mapa", "Ver en el mapa"], ["propiedades?favs=1", "Guardadas"]]],
   ["Muller Home", [["", "Inicio"], ["inmobiliarias", "Inmobiliarias"], ["noticias", "Noticias"], ["publicar", "Publicar una propiedad"], ["acceso", "Ingresar"]]],
 ];
 export const marco = (ruta, html) => `
@@ -55,7 +55,7 @@ const zona = (ps, sin = 0) => `<p class="zona-n" aria-live="polite"><strong>${ps
 export const tarjeta = (p, cls = "") => `<article class="prop ${cls}"><a href="${rutaPropiedad(p)}"><div class="prop-img">${foto(p.fotos[0], p.titulo)}${p.video ? `<span class="con-video">${ico("play", 14)} Video</span>` : ""}${estado(p)}</div>
 <div class="prop-t"><span class="op">${OPS[p.op]} · ${p.tipo}${p.desde ? `<time datetime="${p.desde}">${hace(p.desde)}</time>` : ""}</span><strong class="precio">${precio(p).replace(/ \/ (\S+)$/, " <small>/ $1</small>")}${equivale(p)}</strong><h3>${esc(p.titulo)}</h3><p>${lugar(p)}</p><p class="dat">${datos(p)}</p></div></a>${fav(p)}</article>`;
 
-const VERBOS = { "": "Todas", venta: "Comprar", alquiler: "Alquilar", temporal: "Por noche" };
+const VERBOS = { "": "Todas", venta: "Comprar", alquiler: "Alquilar" };
 const buscador = (f = {}) => `<form class="busca" data-f="buscar" role="search"><fieldset class="ops"><legend class="vh">Operación</legend>${Object.keys(OPS).map(k => `<label><input type="radio" name="op" value="${k}" ${(f.op || "venta") === k ? "checked" : ""}><span>${tilde()}${VERBOS[k]}</span></label>`).join("")}</fieldset>
 <div class="busca-c"><label>Tipo<select name="tipo"><option value="">Todos</option>${[...new Set(PROPIEDADES.map(p => p.tipo))].map(t => `<option ${f.tipo === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
 <label>Ciudad<select name="ciudad"><option value="">Todas</option>${[...new Set(PROPIEDADES.map(p => p.ciudad))].filter(Boolean).map(t => `<option ${f.ciudad === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -99,7 +99,7 @@ export const filtrar = (f, lista = publicadas()) => {
 const resultados = () => { const r = filtrar(F); return `<div class="barra"><p aria-live="polite"><strong>${r.length}</strong> ${r.length === 1 ? "propiedad" : "propiedades"}${AGENTES[F.agente] ? ` de ${AGENTES[F.agente].nombre}` : ""}${r.length && puestos() ? ` <button class="enl" data-a="limpiar">Limpiar filtros</button>` : ""}</p><div class="fila"><label class="en-linea">Ordenar <select data-fil="orden">${[["rec", "Más recientes"], ["menor", "Menor precio"], ["mayor", "Mayor precio"], ["sup", "Mayor superficie"]].map(([k, t]) => `<option value="${k}" ${F.orden === k ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="seg" role="group" aria-label="Vista">${[["lista", "Lista"], ["mapa", "Mapa"]].map(([k, t]) => `<button data-a="vista" data-id="${k}" aria-pressed="${F.vista === k}">${t}</button>`).join("")}</div></div></div>
 ${r.length ? `<div class="res v-${F.vista}">${F.vista !== "mapa" ? `<div class="grilla">${r.map(p => tarjeta(p)).join("")}</div>` : ""}${F.vista !== "lista" ? `<div class="zona" id="zona">${zona(r)}</div><div class="mapa-m">${mapa(r)}<button class="btn bl cerca" data-a="cerca">${ico("lugar")} Cerca de mí</button></div>` : `<button class="btn am flota" data-a="vista" data-id="mapa" data-subir="1">${ico("mapa")} Ver en mapa</button>`}</div>` : `<div class="nada">${ERP.fallo ? "<h2>No pudimos cargar las propiedades</h2><p>Recargá la página en unos minutos.</p>" : !PROPIEDADES.length ? "<h2>Todavía no hay propiedades publicadas</h2><p>Volvé pronto o consultanos por una en particular.</p>" : `<h2>No hay propiedades con esos filtros</h2><p>Probá ampliar el precio o quitar alguna característica.</p><button class="btn vi" data-a="limpiar">Limpiar filtros</button>`}</div>`}`; };
 export function propiedades(q) {
-  F = { ...vacio, ...Object.fromEntries(q), dorm: +q.get("dorm") || 0, banos: +q.get("banos") || 0, min: digitos(q.get("min")), max: digitos(q.get("max")), car: q.getAll("car"), video: q.has("video"), favs: q.has("favs") }; if (F.vista !== "mapa") F.vista = "lista";
+  F = { ...vacio, ...Object.fromEntries(q), dorm: +q.get("dorm") || 0, banos: +q.get("banos") || 0, min: digitos(q.get("min")), max: digitos(q.get("max")), car: q.getAll("car"), video: q.has("video"), favs: q.has("favs") }; if (F.vista !== "mapa") F.vista = "lista"; if (!OPS[F.op]) F.op = "";
   const num = (n, t) => `<fieldset><legend>${t}</legend><div class="chips">${[0, 1, 2, 3, 4].map(i => `<label><input type="radio" name="${n}" value="${i}" ${F[n] == i ? "checked" : ""}><span>${i ? i + "+" : "Todos"}</span></label>`).join("")}</div></fieldset>`;
   const sel = (n, t, vacio, ops) => `<select name="${n}" aria-label="${t}"><option value="">${t}: ${vacio}</option>${ops.map(([k, x]) => `<option value="${k}" ${F[n] === k ? "selected" : ""}>${x}</option>`).join("")}</select>`;
   const unicos = k => [...new Set(PROPIEDADES.map(p => p[k]))].filter(Boolean).map(x => [x, x]);
@@ -169,7 +169,7 @@ export function noticia(id) {
   return `<article class="ancho nota-b"><a class="volver" href="#/noticias">${ico("atras", 16)} Noticias</a><h1>${n.titulo}</h1><p class="nota-f">${fecha(n.fecha)}</p>${n.fotos[0] ? foto(n.fotos[0], "", "", false) : ""}${n.texto.split(/\n\s*\n/).map(x => `<p>${x.trim().replace(/\n/g, "<br>")}</p>`).join("")}${n.fotos.slice(1).map(x => foto(x, "")).join("")}</article>
 ${otras.length ? `<section class="ancho sec"><div class="tit"><h2>Más noticias</h2></div><div class="grilla tres">${otras.map(noticiaT).join("")}</div></section>` : ""}`;
 }
-const ORDEN = { venta: "En venta", alquiler: "En alquiler", temporal: "Por noche" };
+const ORDEN = { venta: "En venta", alquiler: "En alquiler" };
 const porOperacion = l => Object.entries(ORDEN).map(([k, t]) => [t, l.filter(p => p.op === k)]).filter(x => x[1].length);
 const logo = a => a.logo ? `<span class="logo">${foto(a.logo, "", "", true, "120px")}</span>` : "";
 const socio = ([k, a]) => { const l = publicadas().filter(p => esSuya(p, k)); return `<article><div>${logo(a)}<small>${a.tipo}</small><h3><a href="#/inmobiliaria/${k}">${a.nombre}</a></h3><p class="cifras">${cartera(k)}</p>${a.texto ? `<p>${a.texto}</p>` : ""}${l.length ? `<p class="nota">${porOperacion(l).map(([t, x]) => `${t}: ${x.length}`).join(". ")}</p>` : ""}<a class="btn vi" href="#/inmobiliaria/${k}">Ver perfil</a></div><div class="ag-f">${l.slice(0, 3).map(p => `<a href="${rutaPropiedad(p)}" aria-label="${esc(p.titulo)}">${foto(p.fotos[0], "")}</a>`).join("")}</div></article>`; };
@@ -255,7 +255,7 @@ export async function enviarVisita(f) {
   $("#modal").close(); toast("Solicitud de visita enviada");
 }
 
-const entradaPortal = (titulo, form, pie) => `<main class="acc" id="contenido" tabindex="-1"><div class="acc-v">${obturador("casa-noche")}</div><div class="acc-f"><a href="#/"><img src="marca/imagotipo-vertical.svg" alt="Muller Home, inicio" width="210" height="137"></a><h1>${titulo}</h1>${form}${pie}</div></main>`;
+const entradaPortal = (titulo, form, pie) => `<main class="acc" id="contenido" tabindex="-1"><div class="acc-v">${foto("casa-noche", "", "", false, "(max-width: 960px) 100vw, max(60vw, 150vh)")}<p>Propiedades en venta y alquiler en Paraguay</p></div><div class="acc-f"><a href="#/"><img src="marca/imagotipo-vertical.svg" alt="Muller Home, inicio" width="210" height="137"></a><h1>${titulo}</h1>${form}${pie}</div></main>`;
 // El botón va fuera del label: si no, el lector de pantalla lo lee como parte del nombre del campo
 const campoClave = (nombre, atributos) => `<div class="clave"><label for="clave-i">${nombre}</label><input id="clave-i" type="password" ${atributos} autocapitalize="none" spellcheck="false" required><button type="button" data-a="verclave" aria-controls="clave-i" aria-label="Mostrar contraseña">${ico("ver", 22)}</button></div>`;
 export function verClave(b) { const i = $("#clave-i"), ver = i.type === "password"; i.type = ver ? "text" : "password"; b.innerHTML = ico(ver ? "ocultar" : "ver", 22); b.setAttribute("aria-label", ver ? "Ocultar contraseña" : "Mostrar contraseña"); }

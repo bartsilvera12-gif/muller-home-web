@@ -8,10 +8,10 @@ export const PROPIEDADES = [
   P("MH-104", "Oficina en planta abierta", "alquiler", "Oficina", "Capital", "Asunción", "Las Mercedes", 9500000, 0, 2, 140, 0, 3, ["Cochera", "Seguridad"], false, "indep", 46, 32, ["oficina", "edificio-2", "edificio-noche-2"], "Planta libre con luz en dos frentes, lista para equipar."),
   P("MH-105", "Terreno en esquina", "venta", "Terreno", "Central", "Luque", "Cuarto Barrio", 620000000, 0, 0, 0, 720, 0, [], false, "sur", 78, 48, ["terreno"], "Terreno en esquina, sobre calle empedrada y con servicios en el frente."),
   P("MH-106", "Local comercial con vidriera doble", "alquiler", "Local comercial", "Central", "Fernando de la Mora", "Zona Norte", 7200000, 0, 1, 118, 0, 2, ["Cochera"], true, "norte", 68, 64, ["local", "local-noche", "local-interior"], "Local a la calle con dos vidrieras y depósito al fondo."),
-  P("MH-107", "Departamento de un dormitorio", "temporal", "Departamento", "Capital", "Asunción", "Recoleta", 280000, 1, 1, 48, 0, 1, ["Amoblado", "Seguridad", "Piscina"], true, "indep", 58, 52, ["dormitorio-noche", "estar-3", "bano-2", "edificio-noche"], "Unidad equipada para estadías cortas. El valor es por noche."),
+  P("MH-107", "Departamento de un dormitorio", "alquiler", "Departamento", "Capital", "Asunción", "Recoleta", 3900000, 1, 1, 48, 0, 1, ["Amoblado", "Seguridad", "Piscina"], true, "indep", 58, 52, ["dormitorio-noche", "estar-3", "bano-2", "edificio-noche"], "Unidad amoblada y equipada, lista para mudarse."),
   P("MH-108", "Casa familiar de una planta", "alquiler", "Casa", "Central", "Lambaré", "Santa Rosa", 5400000, 3, 2, 170, 360, 2, ["Patio o jardín", "Cochera", "Acepta mascotas"], false, "sur", 38, 70, ["casa-noche-2", "cocina-5", "estar-4", "dormitorio-4"], "Tres dormitorios en una sola planta, con patio al fondo."),
   P("MH-109", "Piso alto con vista abierta", "venta", "Departamento", "Capital", "Asunción", "Carmelitas", 1120000000, 3, 3, 165, 0, 2, ["Cochera", "Seguridad", "Piscina"], true, "norte", 66, 30, ["edificio-noche-3", "terraza-noche-2", "estar-noche-2", "dormitorio-5", "cocina-3"], "Tres dormitorios en piso alto, con terraza corrida y dos cocheras."),
-  P("MH-110", "Quinta para fines de semana", "temporal", "Quinta", "Cordillera", "San Bernardino", "Ciervo Cuá", 950000, 4, 3, 260, 2100, 6, ["Piscina", "Patio o jardín", "Amoblado", "Acepta mascotas"], true, "sur", 94, 34, ["quinta-2", "quinta-3", "terraza-2", "cocina-6"], "Quinta equipada con piscina y espacio al aire libre. El valor es por noche."),
+  P("MH-110", "Quinta con galería y piscina", "alquiler", "Quinta", "Cordillera", "San Bernardino", "Ciervo Cuá", 9500000, 4, 3, 260, 2100, 6, ["Piscina", "Patio o jardín", "Amoblado", "Acepta mascotas"], true, "sur", 94, 34, ["quinta-2", "quinta-3", "terraza-2", "cocina-6"], "Quinta equipada con piscina y espacio al aire libre."),
 ];
 // Longitud y latitud. Son propiedades de ejemplo: el punto cae en el barrio, no en una dirección real.
 export const UBICACION = {
@@ -28,7 +28,7 @@ for (const [id, nombre, inmo, suyas] of [["norte-1", "Agente Demo Uno", "norte",
   AGENTES[id] = { nombre, tipo: "Agente", texto: "", inmo }; for (const p of PROPIEDADES) if (suyas.includes(p.id)) p.agente = id;
 }
 export const CARACTERISTICAS = ["Cochera", "Piscina", "Patio o jardín", "Amoblado", "Acepta mascotas", "Seguridad"];
-export const OPS = { venta: "Venta", alquiler: "Alquiler", temporal: "Alquiler temporal" };
+export const OPS = { venta: "Venta", alquiler: "Alquiler" };
 export const SERVICIOS = [
   ["foto", "Fotografía profesional", "Sesión en la propiedad y edición de cada imagen: exteriores, interiores y detalles.", "estar"],
   ["video", "Video inmobiliario", "Recorrido filmado y editado para web y redes.", "casa-noche"],

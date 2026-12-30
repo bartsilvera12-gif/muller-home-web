@@ -7,7 +7,6 @@ export const idDeRuta = ruta => { const m = /^\/propiedad\/([^/]+)/.exec(ruta); 
 /** Una propiedad en venta y alquiler sale una vez por cada operación, con su propio código. */
 export function operaciones(p) {
   const n = x => Number(x) || 0, l = [];
-  if (p.modo !== "noche") { if (n(p.precio_venta)) l.push(["venta", n(p.precio_venta), ""]); if (n(p.precio_alquiler)) l.push(["alquiler", n(p.precio_alquiler), "-A"]); }
-  if (p.modo !== "gestion" && n(p.precio_noche)) l.push(["temporal", n(p.precio_noche), "-N"]);
+  if (n(p.precio_venta)) l.push(["venta", n(p.precio_venta), ""]); if (n(p.precio_alquiler)) l.push(["alquiler", n(p.precio_alquiler), "-A"]);
   return l.map(([op, precio, fin], i) => ({ op, precio, fin: i ? fin : "" }));
 }

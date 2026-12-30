@@ -7,7 +7,7 @@ export const esc = s => String(s ?? "").replace(/[&<>"']/g, m => "&#" + m.charCo
 export const $ = (q, e = document) => e.querySelector(q);
 export const $$ = (q, e = document) => [...e.querySelectorAll(q)];
 export const gs = n => "Gs. " + Math.round(n).toLocaleString("es-PY");
-export const precio = p => gs(p.precio) + (p.op === "alquiler" ? " / mes" : p.op === "temporal" ? " / noche" : "");
+export const precio = p => gs(p.precio) + (p.op === "alquiler" ? " / mes" : "");
 // Cotización cargada en el ERP. Sin ella no se muestran dólares
 export const COT = { dolar: 0 };
 export const enUsd = p => COT.dolar && p.precio >= COT.dolar ? "USD " + Math.round(p.precio / COT.dolar).toLocaleString("es-PY") : "";
