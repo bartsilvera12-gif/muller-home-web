@@ -8,8 +8,8 @@ const sinLeer = D => D.mensajes.filter(m => !m.leido).length;
 /** [ruta, texto, ícono, número] · La primera es la que se abre al entrar. */
 export const secciones = D => D.tipo === "busca" ? [["guardadas", "Favoritos", "corazon"], ...(D.plan || D.entregas.length ? [["entregas", "Mis entregas", "bajar"]] : []), ["perfil", "Mi perfil", "persona"]]
   : [["resumen", "Resumen", "tablero"], ["propiedades", "Mis propiedades", "casa"], ["solicitudes", "Mis solicitudes", "agenda"], ["entregas", "Mis entregas", "bajar"], ...(D.tipo === "inmobiliaria" ? [["equipo", "Mis agentes", "personas"]] : []),
-    ["clientes", "Clientes", "libreta"], ["mensajes", "Mensajes", "sobre", sinLeer(D)], ["guardadas", "Favoritos", "corazon"], ["planes", "Planes y precios", "etiqueta"], ["perfil", "Mi perfil", "persona"]];
-const ES_DE = { cargar: "propiedades", galeria: "entregas", servicios: "planes", producciones: "planes", contratar: "planes" };
+    ["clientes", "Clientes", "libreta"], ["mensajes", "Mensajes", "sobre", sinLeer(D)], ["guardadas", "Favoritos", "corazon"], ["perfil", "Mi perfil", "persona"]];
+const ES_DE = { cargar: "propiedades", galeria: "entregas" };
 const publico = D => D.codigo && AGENTES[D.codigo] && !AGENTES[D.codigo].particular ? `#/inmobiliaria/${D.codigo}` : "";
 export function marco(D, sub, html, franja) {
   const s = secciones(D), en = ES_DE[sub] || sub || s[0][0], enlaces = s.map(([k, t, i, n]) => `<a href="#/portal/${k}" ${k === en ? 'aria-current="page"' : ""}>${ico(i)}<span>${t}</span>${n ? `<b aria-label="${n} sin leer">${n}</b>` : ""}</a>`).join("");

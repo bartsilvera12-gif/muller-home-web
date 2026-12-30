@@ -3,7 +3,7 @@
    Fotografía › Clientes y entregas › Solicitudes: la producción queda en su Agenda y la propiedad pasa a "Mis propiedades". */
 import { animar } from "./entrada.js"; import { esc, $, fecha, gs, ico, tilde, toast } from "./nucleo.js";
 import { CARACTERISTICAS, OPS } from "./datos.js"; import { ERP } from "./erp.js"; import { mapaPunto } from "./mapa.js";
-import { pedir, reintentar, vencida } from "./portal.js"; import { digitos, extra, formatos, miles, noHay, paquetes, plan } from "./publico.js"; import { DEPTOS, TIPOS } from "./publicar.js";
+import { otrosPlanes, pedir, reintentar, vencida } from "./portal.js"; import { digitos, extra, formatos, miles, noHay, paquetes, plan } from "./publico.js"; import { DEPTOS, TIPOS } from "./publicar.js";
 
 const PASOS = ["Fecha y hora", "Inmueble", "Plan", "Revisión", "Pago"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const VACIO = { operacion: "venta", tipo: "Casa", titulo: "", precio: "", departamento: "Central", ciudad: "", barrio: "", direccion: "", dormitorios: "", banos: "", cocheras: "", m2: "", terreno: "", caracteristicas: [], descripcion: "", notas: "", lat: null, lng: null };
@@ -53,7 +53,8 @@ ${num("m2", "Metros construidos", 1e7)}${num("terreno", "Metros de terreno", 1e9
 function planes() {
   const l = paquetes(), x = extra(), b = p => `<button type="button" class="btn ${R.plan === p.id ? "am" : "li"}" data-a="rplan" data-id="${esc(p.id)}" aria-pressed="${R.plan === p.id}">${R.plan === p.id ? "Elegido" : "Elegir"}</button>`;
   return `<div class="pls">${l.slice(0, 3).map((p, i, a) => plan(p, i, a, b)).join("")}</div>${l.length > 3 ? `<div class="pls dos-p">${l.slice(3).map((p, i, a) => plan(p, i, a, b)).join("")}</div>` : ""}
-${x ? `<label class="chk ia-x"><input type="checkbox" name="ia" value="1" ${R.ia ? "checked" : ""}><span>${tilde()}</span><span><b>Sumar ${esc(x.nombre)}: ${gs(x.precio)}</b><small>${esc(x.incluye.join(". "))}</small></span></label>` : ""}`;
+${x ? `<label class="chk ia-x"><input type="checkbox" name="ia" value="1" ${R.ia ? "checked" : ""}><span>${tilde()}</span><span><b>Sumar ${esc(x.nombre)}: ${gs(x.precio)}</b><small>${esc(x.incluye.join(". "))}</small></span></label>` : ""}
+${otrosPlanes()}`;
 }
 const filasInmueble = d => [["Inmueble", `${d.titulo}. ${d.tipo}, ${OPS[d.operacion].toLowerCase()}`], ["Dirección", [d.direccion, d.barrio, d.ciudad, d.departamento].filter(Boolean).join(", ")], ["Precio", +d.precio ? gs(+d.precio) : ""],
   ["Medidas", [+d.m2 && `${miles(d.m2)} m² construidos`, +d.terreno && `${miles(d.terreno)} m² de terreno`].filter(Boolean).join(", ")], ["Ambientes", [[d.dormitorios, "dormitorio"], [d.banos, "baño"], [d.cocheras, "cochera"]].filter(x => +x[0]).map(([n, t]) => `${n} ${t}${+n === 1 ? "" : "s"}`).join(", ")],

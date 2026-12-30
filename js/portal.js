@@ -3,7 +3,7 @@
    (Fotografía › Clientes y entregas), el cliente descarga lo que incluye su plan, en calidad original. Los enlaces a los archivos vienen firmados y vencen a las 6 horas. */
 import { S, guardar, irA, esc, $, fecha, peso, tilde, ico, toast, bajar, zip } from "./nucleo.js";
 import { BASE, enviarErp } from "./erp.js"; import { PRODUCCIONES } from "./datos.js";
-import * as P from "./publico.js"; import * as M from "./publicar.js"; import * as Q from "./equipo.js"; import * as N from "./panel.js"; import * as R from "./reservar.js"; import { CLIENTE, SESION, adicional, formatos, franja, noHay, paquetes, plan, ponerPlanes, publicaciones } from "./publico.js";
+import * as P from "./publico.js"; import * as M from "./publicar.js"; import * as Q from "./equipo.js"; import * as N from "./panel.js"; import * as R from "./reservar.js"; import { CLIENTE, SESION, formatos, franja, noHay, paquetes, plan, ponerPlanes, publicaciones } from "./publico.js";
 const API = BASE && BASE + "/api/publico/portal", CLAVE = SESION, VIGENCIA = 6e4, ZIP_MAX = 500 * 1024 ** 2;
 let D = null, traido = 0, G = { id: "", tab: "foto", sel: new Set };
 const token = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -53,10 +53,11 @@ export async function abrir(app, sub, id, q, vigente) {
   }
   sub ||= N.secciones(D)[0][0];
   if (sub === "contratar" && q.get("plan")) return irA("#/portal/publicar?plan=" + encodeURIComponent(q.get("plan")));
+  if (sub === "planes") return irA("#/portal/publicar");
   if (sub === "cargar" && !id && !D.puede_publicar) return irA("#/portal/publicar");
   const v = { guardadas, perfil: () => N.perfil(D), ...(publica() || D.plan || D.entregas.length ? { entregas: lista, galeria: () => galeria(id) } : {}), ...(D.tipo === "inmobiliaria" ? { equipo: () => Q.pagina(D) } : {}),
     ...(publica() ? { resumen: () => N.resumen(D), publicar: () => R.publicar(D, q), solicitudes: () => id ? R.ficha(D, id) : R.lista(D), propiedades: () => M.lista(D), cargar: () => M.formulario(D, id), clientes: () => N.clientes(D), mensajes: () => N.mensajes(D),
-      planes, servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => P.contratar(q) } : {}) }[sub];
+      servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => P.contratar(q) } : {}) }[sub];
   if (!v) return irA("#/portal"); app.innerHTML = N.marco(D, sub, v(), franja); M.montar(); R.montar();
 }
 export const datos = () => D;
@@ -75,11 +76,9 @@ const resumen = e => { return [...TIPOS.map(([k, , uno, varios]) => cuenta(e.arc
 const imagen = (a, alt = "") => `<img class="foto" src="${esc(a.ver)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const portada = e => { const a = e.archivos.find(x => x.tipo === "foto" && x.ver); return a ? imagen(a) : `<span class="sin-foto">${ico("play", 46)}</span>`; };
 const miPlan = p => `<section class="ancho"><div class="mi-plan"><div>${formatos(p)}<h2>${esc(p.nombre)}</h2>${p.gb ? `<p>Usaste ${peso(D.usado)} de ${p.gb.toLocaleString("es-PY")} GB</p>` : ""}</div><ul>${p.incluye.map(x => `<li>${tilde("ch")}<span>${esc(x)}</span></li>`).join("")}</ul></div></section>`;
-const boton = p => `<a class="btn vi" href="#/portal/publicar?plan=${esc(p.id)}">Quiero publicar</a>`;
 const pedidas = new Set, botonPub = p => pedidas.has(p.id) ? `<p class="pl-e">Solicitud enviada</p>` : `<button class="btn vi" data-a="pedirpub" data-id="${esc(p.id)}">Solicitar ${esc(p.nombre)}</button>`;
-const planes = () => { const l = paquetes(), pub = publicaciones(); return `<section class="ancho encab"><h1>Planes y precios</h1><p>Cada plan es para un inmueble. Tocá Quiero publicar, elegí fecha y hora y cargá los datos de la propiedad.</p><p class="fila"><a class="enl" href="#/portal/servicios">Otros servicios</a>${PRODUCCIONES.length ? `<a class="enl" href="#/portal/producciones">Ver trabajos</a>` : ""}</p></section>
-${pub.length ? `<section class="ancho"><h2>Producción</h2></section>` : ""}<section class="ancho pls">${l.slice(0, 3).map((p, i, x) => plan(p, i, x, boton)).join("")}</section>${l.length > 3 ? `<section class="ancho pls dos-p">${l.slice(3).map((p, i, x) => plan(p, i, x, boton)).join("")}</section>` : ""}${adicional()}
-${pub.length ? `<section class="ancho sec"><h2>Publicación de inmuebles</h2><div class="pls">${pub.map(p => plan(p, 0, [p], botonPub)).join("")}</div></section>` : ""}`; };
+/** Lo que acompaña a los planes en "Quiero publicar". Los planes no se ven en ninguna otra parte: lo pidió el cliente. */
+export const otrosPlanes = () => { const pub = publicaciones(); return `${pub.length ? `<section><h3>Publicación de inmuebles</h3><div class="pls">${pub.map(p => plan(p, 0, [p], botonPub)).join("")}</div></section>` : ""}<p class="fila"><a class="enl" href="#/portal/servicios">Otros servicios</a>${PRODUCCIONES.length ? `<a class="enl" href="#/portal/producciones">Ver trabajos</a>` : ""}</p>`; };
 /** Los planes de publicación no cambian el plan del cliente: el pedido entra al CRM, como una contratación. */
 export async function pedirPublicacion(id, b) {
   const p = publicaciones().find(x => x.id === id); if (!p || b.disabled) return; b.disabled = true; const antes = b.textContent; b.textContent = "Enviando";
