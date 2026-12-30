@@ -1,3 +1,5 @@
 servidor.mjs
 fotos/generar.py
 fotos/g
+Dockerfile
+.dockerignore

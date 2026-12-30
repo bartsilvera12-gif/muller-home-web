@@ -35,7 +35,7 @@ ${Object.entries(og).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">
     cuerpo: `<noscript><h1>${esc(p.titulo)}</h1><p>${esc(precio)}</p><p>${esc(texto)}</p><img src="${esc(foto)}" alt="${esc(p.titulo)}"></noscript>` };
 }
 export default async function sitio(req, res) {
-  const u = new URL(req.url, "http://x"), que = u.searchParams.get("que") || req.query?.que, dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const u = new URL(req.url, "http://x"), que = u.searchParams.get("que") || req.query?.que, dominio = process.env.SITIO_DOMINIO || process.env.VERCEL_PROJECT_PRODUCTION_URL;
   const sitio = dominio ? "https://" + dominio : `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`;
   const enviar = (estado, tipo, texto, cache = "public, max-age=0, s-maxage=60, stale-while-revalidate=600") => { res.statusCode = estado; res.setHeader("content-type", tipo + "; charset=utf-8"); res.setHeader("cache-control", cache); res.end(texto); };
   if (que === "robots") return enviar(200, "text/plain", `User-agent: *\nAllow: /\n\nSitemap: ${sitio}/sitemap.xml\n`);

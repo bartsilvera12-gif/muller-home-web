@@ -1,0 +1,6 @@
+.git
+.vercel
+.env*
+node_modules
+fotos/generar.py
+fotos/g
