@@ -3,7 +3,7 @@
    Fotografía › Clientes y entregas › Solicitudes: la producción queda en su Agenda y la propiedad pasa a "Mis propiedades". */
 import { animar } from "./entrada.js"; import { esc, $, fecha, gs, ico, tilde, toast } from "./nucleo.js";
 import { CARACTERISTICAS, OPS } from "./datos.js"; import { ERP } from "./erp.js"; import { mapaPunto } from "./mapa.js";
-import { otrosPlanes, pedir, reintentar, vencida } from "./portal.js"; import { digitos, extra, formatos, miles, noHay, paquetes, plan } from "./publico.js"; import { DEPTOS, TIPOS } from "./publicar.js";
+import { otrosPlanes, pedir, reintentar, vencida } from "./portal.js"; import { digitos, extra, formatos, miles, noHay, paquetes, plan } from "./publico.js"; import { DEPTOS, TIPOS } from "./publicar.js"; import * as Q from "./equipo.js";
 
 const PASOS = ["Fecha y hora", "Inmueble", "Plan", "Revisión", "Pago"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const VACIO = { operacion: "venta", tipo: "Casa", titulo: "", precio: "", departamento: "Central", ciudad: "", barrio: "", direccion: "", dormitorios: "", banos: "", cocheras: "", m2: "", terreno: "", caracteristicas: [], descripcion: "", notas: "", lat: null, lng: null };
@@ -115,7 +115,7 @@ export const ESTADOS = { a_cotizar: ["Cotizando viáticos", "pendiente"], pago_p
 export const cuando = iso => { if (!iso) return ""; const t = new Date(Date.parse(iso) - 18e4 * 60).toISOString(); return `${fecha(t.slice(0, 10))}, ${t.slice(11, 16)}`; };
 export const etiqueta = x => `<span class="estado-m ${ESTADOS[x.estado][1]}">${ESTADOS[x.estado][0]}</span>`;
 const servicio = x => x.plan.nombre + (x.adicional ? ` con ${x.adicional.nombre}` : "");
-export const lista = D => `<section class="encab gal-h"><div><h1>Mis solicitudes</h1><p>${D.solicitudes.length ? "Las producciones que pediste y en qué están." : "Todavía no pediste ninguna producción."}</p></div><a class="btn am" href="#/portal/publicar">Quiero publicar</a></section><ul class="arch sols">${D.solicitudes.map(fila).join("")}</ul>`;
+export const lista = (D, q) => { const a = Q.elegido(q), l = Q.deAgente(D.solicitudes, a); return `<section class="encab gal-h"><div><h1>Mis solicitudes</h1><p>${D.solicitudes.length ? "Las producciones que pediste y en qué están." : "Todavía no pediste ninguna producción."}</p></div><a class="btn am" href="#/portal/publicar">Quiero publicar</a></section>${Q.filtro(D, "solicitudes", a)}${l.length ? `<ul class="arch sols">${l.map(fila).join("")}</ul>` : a ? "<p>Todavía no pidió producciones.</p>" : ""}`; };
 export const fila = x => `<li><a href="#/portal/solicitudes/${x.id}"><span class="nom"><b>${esc(x.inmueble.titulo)}</b><small>${cuando(x.inicio)}. ${esc(servicio(x))}${x.agente ? `. Agente: ${esc(x.agente)}` : ""}</small></span>${etiqueta(x)}</a></li>`;
 export function ficha(D, id) {
   const x = D.solicitudes.find(s => s.id === id); if (!x) return noHay("No encontramos esa solicitud", "portal/solicitudes", "Volver a mis solicitudes");

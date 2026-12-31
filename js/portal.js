@@ -55,10 +55,10 @@ export async function abrir(app, sub, id, q, vigente) {
   if (sub === "contratar" && q.get("plan")) return irA("#/portal/publicar?plan=" + encodeURIComponent(q.get("plan")));
   if (sub === "planes") return irA("#/portal/publicar");
   if (sub === "cargar" && !id && !D.puede_publicar) return irA("#/portal/publicar");
-  const v = { guardadas, perfil: () => N.perfil(D), ...(publica() || D.plan || D.entregas.length ? { entregas: lista, galeria: () => galeria(id) } : {}), ...(D.tipo === "inmobiliaria" ? { equipo: () => Q.pagina(D) } : {}),
-    ...(publica() ? { resumen: () => N.resumen(D), publicar: () => R.publicar(D, q), solicitudes: () => id ? R.ficha(D, id) : R.lista(D), propiedades: () => M.lista(D), cargar: () => M.formulario(D, id), clientes: () => N.clientes(D), mensajes: () => N.mensajes(D),
+  const v = { guardadas, perfil: () => N.perfil(D), ...(publica() || D.plan || D.entregas.length ? { entregas: lista, galeria: () => galeria(id) } : {}), ...(D.tipo === "inmobiliaria" ? { equipo: () => id ? Q.agente(D, id) : Q.pagina(D), actividad: () => Q.actividad(D, q) } : {}),
+    ...(publica() ? { resumen: () => N.resumen(D), publicar: () => R.publicar(D, q), solicitudes: () => id ? R.ficha(D, id) : R.lista(D, q), propiedades: () => M.lista(D, q), cargar: () => M.formulario(D, id), clientes: () => N.clientes(D, q), mensajes: () => N.mensajes(D, q),
       servicios: P.servicios, producciones: () => id ? P.produccion(id) : P.producciones(q), contratar: () => P.contratar(q) } : {}) }[sub];
-  if (!v) return irA("#/portal"); app.innerHTML = N.marco(D, sub, v(), franja); M.montar(); R.montar();
+  if (!v) return irA("#/portal"); app.innerHTML = N.marco(D, sub, v(), franja); M.montar(); R.montar(); Q.montar();
 }
 export const datos = () => D;
 // La primera vez en este dispositivo se suman las que ya tenía guardadas; después manda la cuenta
